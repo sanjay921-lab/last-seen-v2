@@ -1,0 +1,128 @@
+import {lane} from './cell-map.ts'
+
+// Local metres. This is an authored test route, independent of the sheet coordinates.
+export type Point = {x:number, z:number}
+export type Wall = {x:number,z:number,w:number,d:number,high:number,seat?:boolean}
+export const spawn = { x:-6.9, z:-4 }
+export const shops = [8, -1, 17, -11, -22, -33, 37, 48, 60, 72, 83]
+export const trees = [-35,-23,-12,1,16,37.25,49,65,80]
+export const lamps = [-28,-7,12,39,57,74]
+export const scooters = [[-5.75,4.7],[-5.9,-13],[5.9,12],[5.9,35],[-5.95,55],[5.8,70]]
+export const actorPaths = [
+  [-8.5,13,20], [7.2,-12,17], [8.3,34,59], [-7.5,40,68], [7.8,5,-10]
+]
+export function checkpoint(stage:number):Point{
+  const points=[spawn,{x:-7.4,z:8},{x:3.5,z:32.8},{x:-2,z:56}]
+  return {...(points[stage]??spawn)}
+}
+const walls:Wall[]=[]
+function block(x:number,z:number,w:number,d:number,high=15) { walls.push({x,z,w,d,high}) }
+for (const side of [-1,1]) {
+  for(const z of trees) block(side*5.55,z,.62,.62)
+  for(const z of lamps) block(side*5.1,z,.18,.18)
+  for(const z of [20.3,31.7]) block(side*5.2,z,.25,.25)
+  block(14*side,59.75,8,56.5)
+  block(14*side,-18,8,44)
+  block(14*side,16.25,8,8.5)
+}
+block(14,8,8,8)
+block(-16.6,8,1.2,8)
+block(-10,5.43,.45,2.86)
+block(-10,10.57,.45,2.86)
+block(-14.75,8,.9,5.6,1.28)
+block(-13,4.55,5.8,1.1,2.3)
+block(-13,11.45,5.8,1.1,2.3)
+block(8.9,39,2,3.2,2.75)
+for (const [x,z] of scooters) block(x,z,.78,1.94,1.32)
+export const benches=[-18,18,45,70]
+for (const z of benches){
+  walls.push({x:5.76,z,w:.68,d:2.4,high:.76,seat:true})
+  block(6.06,z,.12,2.4,1.28)
+}
+for (const z of [-38.5,86.5]) block(0,z,21,.25,1.15)
+export {walls}
+
+export const laneBarriers:readonly Wall[]=[
+  {x:(lane.x0+lane.x1)/2,z:lane.z0,w:lane.x1-lane.x0,d:.15,high:1.05},
+  {x:(lane.x0+lane.x1)/2,z:lane.z1,w:lane.x1-lane.x0,d:.15,high:1.05},
+  {x:lane.x1,z:lane.centre,w:.19,d:lane.z1-lane.z0,high:1.15}
+]
+export const laneSeats:Readonly<Record<string,Wall>>={
+  'lane-entry':{x:18.4,z:22.35,w:2.7,d:1.45,high:.61,seat:true},
+  'lane-turn':{x:34.5,z:29.55,w:3.1,d:1.5,high:.61,seat:true}
+}
+const liveLane=new Map<string,Wall>()
+const collisionWalls:Wall[]=[]
+function syncCollision(){
+  collisionWalls.splice(0,collisionWalls.length,...walls,...laneBarriers,
+    ...Object.entries(laneSeats).map(([id,proxy])=>liveLane.get(id)??proxy))
+}
+syncCollision()
+
+// A loaded seat replaces its exact resident proxy. The surface stays solid during loading and eviction.
+export function setLaneCollision(id:string,detail:boolean){
+  if(!laneSeats[id])throw new Error('Unknown collision owner '+id)
+  if(detail)liveLane.set(id,{...laneSeats[id]})
+  else liveLane.delete(id)
+  syncCollision()
+}
+export const laneCollisionOwners=()=>[...liveLane.keys()]
+
+export const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v))
+export const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
+export function ground({x,z}:Point,includeSeats=false){
+  if(x>lane.x0&&x<=lane.x1&&z>=lane.z0&&z<=lane.z1){
+    if(includeSeats)for(const [id,proxy] of Object.entries(laneSeats)){
+      const seat=liveLane.get(id)??proxy
+      if(Math.abs(x-seat.x)<seat.w/2+.2&&Math.abs(z-seat.z)<seat.d/2+.2)return seat.high
+    }
+    return 0
+  }
+  if(includeSeats&&Math.abs(x-5.76)<.62&&benches.some(at=>Math.abs(z-at)<1.48))return .76
+  // Dropped kerbs at both pedestrian crossings.
+  const offset=Math.abs(x)-4.7
+  const sidewalk=.16*clamp(offset*4,0,1)*clamp((Math.abs(z-26)-5.5)*.7,0,1)
+  if(x<-9.99 && z>=4 && z<=12) return .16+.09*clamp((-x-10)*2,0,1)
+  return sidewalk
+}
+export function move(from:Point,dx:number,dz:number,obstacles=collisionWalls,feet=0):Point{
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.12))
+  const p={...from}
+  const radius=.28
+  for(let i=0;i<steps;i++){
+    for(const axis of ['x','z'] as const){
+      p[axis]+=axis==='x'?dx/steps:dz/steps
+      for(const b of obstacles){
+        if(b.seat && feet>=b.high)continue
+        if(Math.abs(p.x-b.x)<b.w/2+radius && Math.abs(p.z-b.z)<b.d/2+radius){
+          const r=radius+(axis==='x'?b.w:b.d)/2
+          p[axis]=b[axis]+(p[axis]<b[axis]?-r:r)
+        }
+      }
+    }
+    p.x=clamp(p.x,p.z>4&&p.z<12?-15.7:-10,p.z>lane.z0&&p.z<lane.z1?lane.x1:lane.x0)
+    p.z=clamp(p.z,-38,86)
+  }
+  return p
+}
+// Slab intersection for the orbit boom and unobstructed camera evidence.
+export function clearFraction(a:Point,b:Point,height:number,pad=0){
+  let closest=1
+  for(const w of collisionWalls){
+    if(w.high<height)continue
+    let lo=0,hi=1
+    for(const k of ['x','z'] as const){
+      const delta=b[k]-a[k],r=(k==='x'?w.w:w.d)/2+pad,off=w[k]-a[k]
+      if(Math.abs(delta)<1e-6){if(Math.abs(off)>r)hi=-1;continue}
+      const left=(off-r)/delta,right=(off+r)/delta
+      lo=Math.max(lo,Math.min(left,right))
+      hi=Math.min(hi,Math.max(left,right))
+    }
+    if(lo<=hi)closest=Math.min(closest,lo)
+  }
+  return closest
+}
+export function relative(forward:number,right:number,yaw:number){
+  const scale=Math.max(1,Math.hypot(forward,right))
+  return {x:(forward*Math.sin(yaw)+right*Math.cos(yaw))/scale,z:(forward*Math.cos(yaw)-right*Math.sin(yaw))/scale}
+}

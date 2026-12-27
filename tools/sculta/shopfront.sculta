@@ -1,0 +1,11 @@
+# Z up, +Y into shop. Origin at threshold, 2.3 m opening.
+units("m")
+sill = box(8,.35,.15,at=(0,0,3.42)) | bevel(all,.025) | mat("chalk", color=(.87,.695,.465)) | unwrap()
+left = box(.35,.48,3.35,at=(-3.825,0,1.675)) | bevel(vertical,.04) | mat("stone",color=(.71,.49,.27)) | unwrap()
+right = box(.35,.48,3.35,at=(3.825,0,1.675)) | bevel(vertical,.04) | mat("stone",color=(.71,.49,.27)) | unwrap()
+jambs = box(.13,.18,2.6,at=(-1.215,0,1.30)) | array(2,(2.43,0,0)) | bevel(vertical,.014) | mat("wood",color=(.14,.065,.04)) | unwrap()
+shutter = box(2.34,.065,2.56,at=(-2.465,0,1.28)) | bevel(all,.012) | mat("jade",color=(.029,.176,.168)) | unwrap()
+slats = box(2.34,.022,.034,at=(-2.465,-.043,.11)) | array(20,(0,0,.124)) | mat("edge",color=(.057,.249,.217)) | unwrap()
+sign = box(7.25,.28,.72,at=(0,-.22,3)) | bevel(all,.032) | mat("enamel",color=(.029,.138,.135)) | unwrap()
+awning = box(7.35,1.35,.055,rot=(13,0,0),at=(0,-.72,2.49)) | mat("canvas",color=(.71,.168,.063)) | unwrap()
+stripes = box(.49,1.35,.014,rot=(13,0,0),at=(-2.94,-.73,2.525)) | array(7,(.98,0,0)) | mat("cream", color=(.98,.751,.448)) | unwrap()

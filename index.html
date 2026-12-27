@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Last Seen · Sector 17</title>
+<meta name="theme-color" content="#132a2e"><link rel="icon" href="/iris.svg">
+</head>
+<body>
+<canvas id="world" aria-label="Third-person photography investigation in Sector 17"></canvas>
+<main id="hud">
+  <header><img alt="" src="/iris.svg"><div><h1>Last Seen</h1><small>Chandigarh &nbsp; / &nbsp; Sector 17</small></div></header>
+  <aside>
+    <button id="day" aria-label="Switch time of day" title="Day or night · N"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></button>
+    <button id="wet" aria-label="Toggle rain" title="Rain · R"><svg viewBox="0 0 24 24"><path d="M6 15a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 1 9M8 14l-2 5m7-5-2 7m7-7-2 5"/></svg></button>
+    <button id="journal" aria-label="Open notebook" title="Notebook · J"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4m-4 5h4m-4 5h4m4-10h5m-5 4h3"/></svg><span>Notes</span></button>
+    <button id="help" title="Controls · ?" aria-label="Show controls">?</button>
+  </aside>
+  <div id="storyhud">
+    <figure id="gps" aria-label="Story GPS">
+      <canvas id="gpsmap" aria-label="Local street map with Meher's facing and route"></canvas>
+      <figcaption><span title="Map up follows local +Z">↑ &nbsp; GPS</span><span id="gps-distance"></span></figcaption>
+    </figure>
+    <section id="mission"><small id="count"></small><strong id="objective"></strong><span id="hint"></span></section>
+  </div>
+  <div id="way"><i></i><b></b></div>
+  <div id="finder" hidden><b></b><i></i><small>35 MM &nbsp; · &nbsp; 1/250 &nbsp; F4</small></div>
+  <div id="controls"><span><kbd>WASD</kbd> Move</span><span><kbd>⇧</kbd> Sprint</span><span><kbd>Space</kbd> Jump</span><span>Drag to look</span><span><kbd>E</kbd> Inspect</span><span><kbd>C</kbd> Camera</span></div>
+  <button id="action" hidden></button>
+  <div id="stick"><div></div></div>
+  <button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M5 10l7-7 7 7M12 3v14M5 21h14"/></svg></button>
+  <button id="camera" aria-label="Camera"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <output id="toast" hidden></output>
+  <pre id="stats" hidden></pre>
+</main>
+<dialog id="paper"><button id="close" aria-label="Close">×</button><small>MEHER &nbsp; / &nbsp; FIELD NOTES</small><div id="pages"></div><button id="again" hidden>Restart the case</button><button id="resume">Back to street</button></dialog>
+<div id="load"><img src="/iris.svg" alt=""><h1>Last Seen</h1><small id="loadstatus">Preparing the photo walk…</small></div>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

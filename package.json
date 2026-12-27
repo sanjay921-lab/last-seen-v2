@@ -1,0 +1,25 @@
+{
+  "name": "last-seen-v2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build && node tools/size.mjs",
+    "preview": "node tools/serve.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "playtest": "node tools/playtest.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.40.0",
+    "@babylonjs/loaders": "9.40.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.55.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "source": "Sector-{sector}-Model.pdf",
+  "page": 1,
+  "crs": "Same 900px page-local raster as sector-index.json",
+  "units": "pixels",
+  "confidence": "approximate visual traces only",
+  "deviation": "Boundaries simplified. Points show the labelled area, not verified entrances. No inferred contemporary uses.",
+  "features": [
+    {"sector":8,"name":"School site","type":"plot","points":[[336,128],[435,128],[435,309],[336,309]]},
+    {"sector":8,"name":"Central road","type":"line","points":[[61,333],[97,333],[103,322],[312,322],[384,323],[430,322],[463,342],[660,341],[720,341]]},
+    {"sector":9,"name":"Carmel Convent School","type":"plot","points":[[336,155],[393,155],[410,225],[397,284],[316,275]]},
+    {"sector":9,"name":"Park","type":"green","points":[[455,305],[545,324],[664,329],[664,301],[466,278]]},
+    {"sector":10,"name":"Art gallery and museum","type":"point","points":[[499,168]]},
+    {"sector":10,"name":"Hotel Mountview","type":"point","points":[[355,351]]},
+    {"sector":10,"name":"DAV College","type":"point","points":[[542,372]]},
+    {"sector":16,"name":"Rose Garden","type":"green","points":[[81,137],[401,137],[401,249],[250,249],[241,286],[138,286],[138,251],[78,251]]},
+    {"sector":16,"name":"Cricket stadium","type":"point","points":[[667,190]]},
+    {"sector":17,"name":"Western internal road","type":"line","points":[[110,195],[181,195],[316,195],[325,193],[325,151]]},
+    {"sector":17,"name":"Central block (study area)","type":"plot","points":[[330,199],[398,199],[398,269],[364,272],[364,296],[330,296]]},
+    {"sector":17,"name":"Cross route south of centre","type":"line","points":[[111,430],[177,430],[345,431],[459,431],[545,431],[627,430]]}
+  ]
+}

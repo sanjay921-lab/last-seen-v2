@@ -1,0 +1,15 @@
+{
+  "crs": "Per-page raster (900 x 637 px) from pdftoppm -scale-to 900. Origin top left. x right, y down. No geographic transform.",
+  "units":"pixels",
+  "page":1,
+  "method":"Approximate visual tracing at junctions. Corners in sheet order TL TR BR BL. Side labels clockwise T R B L. Check roundabout center vs intersection of road centerlines before metric fitting.",
+  "sectors":[
+    {"id":8,"source":"Sector-8-Model.pdf","corners":[[60,120],[719,119],[731,529],[59,529]],"neighbors":[7,18,9,5],"confidence":"medium, bottom right inferred"},
+    {"id":9,"source":"Sector-9-Model.pdf","corners":[[62,101],[732,101],[736,536],[62,536]],"neighbors":[8,17,10,4],"confidence":"medium, top right inferred"},
+    {"id":10,"source":"Sector-10-Model.pdf","corners":[[63,115],[732,115],[727,540],[63,540]],"neighbors":[9,16,11,3],"confidence":"medium"},
+    {"id":16,"source":"Sector-16-Model.pdf","corners":[[63,110],[743,110],[740,543],[57,543]],"neighbors":[17,23,15,10],"confidence":"medium"},
+    {"id":17,"source":"Sector-17-Model.pdf","corners":[[111,146],[628,146],[636,477],[114,478]],"neighbors":[16,9,18,22],"confidence":"medium, top left offset, inspect sector 10 junction"}
+  ],
+  "candidateJoins":[[8,9],[9,10],[10,16],[9,17],[16,17]],
+  "productionReady":false
+}
