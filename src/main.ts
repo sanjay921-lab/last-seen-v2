@@ -14,6 +14,8 @@ import {Studio} from './render/light'
 import {monsoon} from './render/monsoon'
 import {Motion,WALK,SPRINT,AIM} from './player/motion'
 import {student,pedestrians} from './player/actor'
+import {dismount,drive,nearbyVehicle,parkedVehicles,vehicleBody,vehicleSpecs,type Vehicle} from './player/driving'
+import {vehicleVisuals} from './world/vehicle-art'
 import {street} from './world/street'
 import {spawn,checkpoint,distance,relative,orbitClearFraction,clamp,laneCollisionOwners} from './world/layout'
 import {investigate,fresh,reachable,subjects,readBook} from './gameplay/case'
@@ -82,6 +84,10 @@ async function start(){
   if(startupFinished)return
   startupStage='the first scene render'
   const people=pedestrians(studio)
+  const fleet=parkedVehicles(),vehicles=vehicleVisuals(studio,fleet)
+  let mounted:Vehicle|undefined
+  let vehicleNearby:Vehicle|undefined
+  const jumpButton=el('jump')
   const startCell=route.cells.at(p)?.id
   let motion=new Motion(p),water=0
   const weather=monsoon(studio,low)
@@ -102,7 +108,9 @@ async function start(){
       if(!detail)return player
       return {...route.cells.snapshot(),...player,raining:studio.wet,water,stage:book.stage,photos:book.photos.length,
         gpsStage:gpsPanel.dataset.stage,collisionOwners:laneCollisionOwners(),
-        people:people.active,meshes:scene.meshes.length,textures:scene.textures.length,materials:scene.materials.length,
+        people:people.active,pedestrianBodies:people.bodies.map(body=>({...body})),
+        vehicles:vehicles.count,driving:mounted?.kind??null,
+        vehicleStates:fleet.map(vehicle=>({...vehicle})),meshes:scene.meshes.length,textures:scene.textures.length,materials:scene.materials.length,
         activeMeshes:scene.getActiveMeshes().length,triangles:Math.round(scene.getActiveIndices()/3),
         draws:engine._drawCalls.current}
     }})
@@ -142,6 +150,10 @@ async function start(){
     if(!started)return
     if(paper.open){
       if(code==='Restart'){
+        if(mounted)mounted.speed=0
+        mounted=undefined
+        jumpButton.setAttribute('aria-label','Jump')
+        jumpButton.classList.remove('brake')
         book=fresh();mission();p={...spawn};motion=new Motion(p);face=0;view.yaw=-.125;view.pitch=.135;togglePhoto(false)
         try{localStorage.removeItem(save)}catch{signal('Storage unavailable')}
         paper.close()
@@ -153,6 +165,29 @@ async function start(){
     if(code==='KeyN'||code==='KeyR'){
       studio.change(code==='KeyN'?!studio.night:studio.night,code==='KeyR'?!studio.wet:studio.wet)
       el('day').classList.toggle('on',studio.night);el('wet').classList.toggle('on',studio.wet)
+    }
+    if(mounted){
+      if(code==='KeyE'){
+        const landing=dismount(mounted,fleet,people.bodies)
+        if(!landing){signal(Math.abs(mounted.speed)>.55?'Brake before getting out.':'Leave room beside the vehicle.');return}
+        mounted.speed=0
+        p=landing;motion=new Motion(p);mounted=undefined
+        jumpButton.setAttribute('aria-label','Jump')
+        jumpButton.classList.remove('brake')
+      }
+      return
+    }
+    if(code==='KeyE'&&!photo&&motion.grounded){
+      const ready=nearbyVehicle(p,fleet)
+      if(ready){
+        mounted=ready
+        p={x:ready.x,z:ready.z};motion=new Motion(p)
+        jumpButton.setAttribute('aria-label','Brake')
+        jumpButton.classList.add('brake')
+        view.yaw=ready.yaw
+        signal(low?'Stick to drive · hold ■ to brake':'WASD to drive · Space to brake · E to exit')
+        return
+      }
     }
     if(code==='Space'&&!photo){motion.jump();return}
     if(code==='Escape')togglePhoto(false)
@@ -181,6 +216,16 @@ async function start(){
     }
   }
   function syncCamera(){
+    if(mounted){
+      const pivot=v(p.x,1.22,p.z)
+      const forward=v(Math.sin(mounted.yaw),0,Math.cos(mounted.yaw))
+      cam.fov=.93
+      cam.position.copyFrom(pivot.subtract(forward.scale(mounted.kind==='car'?5.25:4.55)))
+      cam.position.y=mounted.kind==='scooter'?2.35:2.7
+      cam.setTarget(pivot.add(forward.scale(2.15)))
+      hero.root.setEnabled(mounted.kind!=='car')
+      return
+    }
     const h=motion.floor,inside=p.x<-9.95
     const pivot=v(p.x,h+(photo?1.52:1.21+.58*(motion.y-h)),p.z)
     const dir=v(Math.sin(view.yaw)*Math.cos(view.pitch),-Math.sin(view.pitch),Math.cos(view.yaw)*Math.cos(view.pitch))
@@ -198,6 +243,13 @@ async function start(){
   let lastLabel=''
   function marker(){
     const obj=subjects[book.stage],way=el('way'),action=el('action')
+    if(mounted||(!photo&&motion.grounded&&vehicleNearby)){
+      way.hidden=true
+      action.hidden=false
+      const label=mounted?'Exit '+vehicleSpecs[mounted.kind].label:'Drive '+vehicleSpecs[vehicleNearby!.kind].label
+      if(lastLabel!==label){action.textContent=(low?'':'E   ·   ')+label;lastLabel=label}
+      return
+    }
     way.hidden=!obj||photo;action.hidden=!obj
     if(!obj)return
     const wx=engine.getRenderWidth(),wy=engine.getRenderHeight()
@@ -235,17 +287,30 @@ async function start(){
     if(started&&!paper.open){
       t+=dt
       const {forward,right,run}=input.step(dt)
-      const dir=relative(forward,right,view.yaw),amount=Math.hypot(dir.x,dir.z)
-      const delta=amount>.08?dt*(photo?AIM:run?SPRINT:WALK):0
-      p=motion.advance(p,dir.x*delta,dir.z*delta,dt,people.bodies)
-      if(amount>.08){
-        const diff=Math.atan2(dir.x,dir.z)-face
-        face+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*14))
-        if(!fade)fade=t+2
+      if(mounted){
+        drive(mounted,{throttle:forward,steer:right,brake:view.keys.has('Space')},dt,fleet,people.bodies)
+        p={x:mounted.x,z:mounted.z}
+        face=view.yaw=mounted.yaw
+        speed=Math.abs(mounted.speed)
+        hero.ride(p,face,vehicleSpecs[mounted.kind].seat,mounted.kind==='scooter'?mounted.steer:0)
+      }else{
+        const dir=relative(forward,right,view.yaw),amount=Math.hypot(dir.x,dir.z)
+        const delta=amount>.08?dt*(photo?AIM:run?SPRINT:WALK):0
+        const near=fleet.filter(vehicle=>distance(vehicle,p)<8).map(vehicle=>vehicleBody(vehicle))
+        p=motion.advance(p,dir.x*delta,dir.z*delta,dt,near.length?[...people.bodies,...near]:people.bodies)
+        if(amount>.08){
+          const diff=Math.atan2(dir.x,dir.z)-face
+          face+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*14))
+          if(!fade)fade=t+2
+        }
+        speed=distance(before,p)/Math.max(dt,.001)
+        hero.animate(p,face,speed,dt,t,motion)
       }
-      speed=distance(before,p)/Math.max(dt,.001)
-      hero.animate(p,face,speed,dt,t,motion)
-      people.update(t,dt,{...p,radius:.28})
+      vehicleNearby=!mounted&&p.x>104?nearbyVehicle(p,fleet):undefined
+      const traffic=fleet.filter(vehicle=>distance(p,vehicle)<42)
+        .map(vehicle=>vehicleBody(vehicle,vehicle===mounted?Math.min(1.4,speed*.22):0))
+      people.update(t,dt,{...p,radius:.28},traffic)
+      vehicles.update(p)
       studio.follow(p);syncCamera()
       water=weather(t,dt,p)
       if(t>toast)el('toast').hidden=true

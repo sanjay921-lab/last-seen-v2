@@ -22,7 +22,7 @@ Open [the local build](http://127.0.0.1:4173/). If the preview is stopped, doubl
 
 Follow the amber line on the GPS to the current clue or photo spot. The white arrow shows Meher's facing, and the map keeps +Z at the top as you orbit the camera. GPS distance follows the walking route. The gold diamond in the scene shows direct distance to the subject. The minimap hides while you are framing a photo.
 
-Take the east arm of the main junction through the Service Lane to the Jagat Cinema approach. Continue through the commercial passage to Chowk, then follow the plaza path into the planted edge. F3 shows which cells are active, retained, or loading. The amber GPS route still points to the current investigation objective.
+Take the east arm of the main junction through the Service Lane to the Jagat Cinema approach. Continue through the commercial passage to Chowk, then follow the plaza path into the planted edge. F3 shows which cells are active, retained, or loading. The amber GPS route still points to the current investigation objective. Follow Street A beyond the planted edge to the parking frontage. Enter through its pedestrian crossing to find the compact car, scooter and tirri. Press E or tap the action button to enter or exit. Drive with WASD or the touch stick, and hold Space or the square brake button to stop. The parking road ends at a marked turnaround.
 
 Walk at 2.65 m/s and sprint at 6.8 m/s. Try jumping onto the benches from the road side. Switch rain on with R and watch a pothole for 16 seconds. Enter Noor Photo and look back through the doorway. Rain should remain outdoors. Switch rain off to watch water drain over 38 seconds from full. F3 shows speed, jump height and water level.
 

@@ -52,7 +52,26 @@ export async function student(s:Studio){
     Quaternion.RotationYawPitchRollToRef(y,x,z,node.rotationQuaternion??=Quaternion.Identity())
   }
   let phase=0,blend=0,run=0,air=0
-  return {root,animate(p:Point,yaw:number,speed:number,dt:number,t:number,motion:Motion){
+  return {root,ride(p:Point,yaw:number,seat:number,steer:number){
+    root.position.set(p.x-Math.sin(yaw)*.22,seat-.79,p.z-Math.cos(yaw)*.22)
+    root.rotation.y=yaw
+    contact.setEnabled(false)
+    turn('hips',.10,0,steer*.10)
+    turn('chest',.22,steer*.05)
+    turn('head',-.16)
+    turn('tail',.09)
+    for(const suffix of ['.L','.R']){
+      turn('thigh'+suffix,-1.23,0,suffix==='.L'?-.15:.15)
+      turn('shin'+suffix,1.54)
+      turn('foot'+suffix,-.26)
+      turn('upper_arm'+suffix,-.72,steer*.18)
+      turn('forearm'+suffix,-.51)
+      turn('hand'+suffix,.04)
+      turn('knuckles'+suffix,.79)
+      turn('fingers'+suffix,.68)
+    }
+  },animate(p:Point,yaw:number,speed:number,dt:number,t:number,motion:Motion){
+    contact.setEnabled(true)
     const ease=1-Math.exp(-dt*18)
     run=mix(run,clamp((speed-WALK)/(SPRINT-WALK),0,1),ease)
     blend=mix(blend,Math.min(1,speed/1.5),ease)
@@ -100,9 +119,9 @@ export async function student(s:Studio){
 function pedestrianMesh(s:Studio,index:number){
 
     const actor=new TransformNode('passerby',s.scene),p=new Paint()
-    const shirt=['3b807e','b97048','573a56','c68924','788ba7','746561','47726e','aa8069','536579','947249'][index]
-    const pants=['343450','343450','343450','624040','343450','515552','51464f','ac9475','514d59','514941'][index]
-    const skin=['ac653d','d38854','9c593f','c08158','e29c6f','ab704e','966047','c88a65','825334','b77950'][index]
+    const shirt=['3b807e','b97048','573a56','c68924','788ba7','746561','47726e','aa8069','536579','947249','64785e'][index]
+    const pants=['343450','343450','343450','624040','343450','515552','51464f','ac9475','514d59','514941','4b4d51'][index]
+    const skin=['ac653d','d38854','9c593f','c08158','e29c6f','ab704e','966047','c88a65','825334','b77950','b7875f'][index]
     p.rod(v(0,.76,0),v(0,1.29,0),.153,shirt,.188,10)
     p.oval(0,1.265,0,.229,.112,.137,shirt)
     p.rod(v(0,1.31,0),v(0,1.49,0),.066,skin)
@@ -139,7 +158,7 @@ function pedestrianMesh(s:Studio,index:number){
       a.parent=l.parent=actor; s.cast(a);s.cast(l)
       limbs.push({a,l,side})
     }
-    actor.scaling.setAll([.94,.97,1,1.03,1.06,1.01,.97,.94,1.055,.98][index])
+    actor.scaling.setAll([.94,.97,1,1.03,1.06,1.01,.97,.94,1.055,.98,1.026][index])
     return {
       dispose:()=>actor.dispose(),
       draw(person:Pedestrian,t:number){

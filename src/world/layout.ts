@@ -3,7 +3,10 @@ import {chowkFeature,sector17Covers,sector17Links,sector17Support,sector17Walls,
 
 // Local metres. This is an authored test route, independent of the sheet coordinates.
 export type Point = {x:number, z:number}
-export type Body = Point&{radius:number}
+export type Body = Point&{
+  radius:number
+  box?:{halfWidth:number,halfLength:number,yaw:number}
+}
 export type Wall = {x:number,z:number,w:number,d:number,high:number,seat?:boolean}
 export const spawn = { x:-6.9, z:-4 }
 export const shops = [8, -1, 17, -11, -22, -33, 37, 48, 60, 72, 83]
@@ -94,7 +97,17 @@ export function ground({x,z}:Point,includeSeats=false){
   if(x<-9.99 && z>=4 && z<=12) return .16+.09*clamp((-x-10)*2,0,1)
   return sidewalk
 }
+export function bodyClearance(a:Point,b:Body){
+  const dx=a.x-b.x,dz=a.z-b.z
+  if(!b.box)return Math.hypot(dx,dz)-b.radius
+  const {yaw,halfWidth,halfLength}=b.box
+  const x=Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))-halfWidth
+  const z=Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw))-halfLength
+  return Math.hypot(Math.max(0,x),Math.max(0,z))+Math.min(0,Math.max(x,z))
+}
+
 export function overlapsBody(a:Point,radius:number,b:Body){
+  if(b.box)return bodyClearance(a,b)<radius-1e-9
   return (a.x-b.x)**2+(a.z-b.z)**2<(radius+b.radius)**2-1e-9
 }
 
@@ -104,6 +117,7 @@ export function move(from:Point,dx:number,dz:number,obstacles=collisionWalls,fee
   for(let i=0;i<steps;i++){
     const delta={x:dx/steps,z:dz/steps}
     for(const body of bodies){
+      if(body.box)continue
       const x=p.x-body.x,z=p.z-body.z
       const length=x*x+z*z,into=delta.x*x+delta.z*z
       if(into<0&&overlapsBody({x:p.x+delta.x,z:p.z+delta.z},radius,body)){
@@ -123,7 +137,8 @@ export function move(from:Point,dx:number,dz:number,obstacles=collisionWalls,fee
       }
       if(p.x>lane.x1&&!sector17Support(p.x,p.z))p[axis]=previous
       if(bodies.some(body=>overlapsBody(p,radius,body)&&
-        Math.abs(p[axis]-body[axis])<=Math.abs(previous-body[axis])))p[axis]=previous
+        (body.box?bodyClearance(p,body)<=bodyClearance({...p,[axis]:previous},body):
+          Math.abs(p[axis]-body[axis])<=Math.abs(previous-body[axis]))))p[axis]=previous
     }
     if(p.x>lane.x1)continue
     p.x=clamp(p.x,p.z>4&&p.z<12?-15.7:-10,p.z>lane.z0&&p.z<lane.z1?lane.x1:lane.x0)

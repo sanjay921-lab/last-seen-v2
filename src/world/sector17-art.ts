@@ -6,7 +6,7 @@ import type {LaneKit} from './cells'
 import {panel} from './shops'
 import {
   arcadeCover,arcadePosts,chowkBeds,chowkFeature,edgeBeds,jagatCover,jagatVolume,
-  parkingApron,sector17Floors,sector17Rails,shopsVolume
+  parkingApron,parkingRoad,sector17Floors,sector17Rails,shopsVolume
 } from './sector17-layout'
 
 const stone='c6ac89',stoneEdge='eed2a3',shadeStone='9d846e',metal='465356'
@@ -14,7 +14,8 @@ const stone='c6ac89',stoneEdge='eed2a3',shadeStone='9d846e',metal='465356'
 export function makeSector17Base(s:Studio){
   const paving=new Paint(),structures=new Paint()
   const floorColours=['9d9381','ad9f88','bfa98d','b6a78d','ae9d83']
-  Object.values(sector17Floors).forEach(({x0,x1,z0,z1},i)=>{
+  Object.entries(sector17Floors).forEach(([id,{x0,x1,z0,z1}],i)=>{
+    if(id==='parking-access'||id==='parking-turn')return
     paving.box((x0+x1)/2,-.081,(z0+z1)/2,x1-x0,.162,z1-z0,floorColours[i])
   })
 
@@ -73,6 +74,13 @@ export function makeSector17Base(s:Studio){
   const apron=parkingApron
   paving.box((apron.x0+apron.x1)/2,-.085,(apron.z0+apron.z1)/2,apron.x1-apron.x0,.17,
     apron.z1-apron.z0,'555766')
+  const road=parkingRoad
+  for(const x of [road.x0-.17,road.x1+.17]){
+    structures.box(x,.055,(road.z0+road.z1)/2,.28,.11,road.z1-road.z0,'aa9582')
+  }
+  for(const z of [road.z0-.14,road.z1+.14]){
+    structures.box((road.x0+road.x1)/2,.093,z,road.x1-road.x0,.186,.26,'c6ae89')
+  }
   paving.mesh('Sector 17 resident stone pavement',s.street)
   s.cast(structures.mesh('Sector 17 resident architecture and boundaries',s.paint))
 }
@@ -427,6 +435,28 @@ function* parkingWalk(s:Studio,root:TransformNode,kit:LaneKit){
   panel(s,root,80.90,3.62,97.3,3.16,.49,'STREET A',kit.trim,'fff0cd',-Math.PI/2)
 }
 
+function* parkingRoadDetail(s:Studio,root:TransformNode,far:boolean){
+  const paint=new Paint()
+  const first=far?108:87.5,last=far?129.7:107
+  for(let z=first;z<last-1.7;z+=4.5)
+    pavingRect(paint,112.35,112.47,z,z+1.6,'d8c4a0')
+  for(const x of [105.68,122.23])
+    pavingRect(paint,x,x+.10,first,last,'c5b290')
+  if(far){
+    for(let i=0;i<9;i++)pavingRect(paint,106.3+i*1.63,107.08+i*1.63,126.68,127.04,'c9b18b')
+  }else{
+    for(let i=0;i<7;i++)pavingRect(paint,106.1+i*1.37,106.89+i*1.37,96.19,97.53,'d3c1a0')
+  }
+  paint.mesh(far?'Parking access · turn stripes':'Parking access · crossing',s.street).parent=root
+  yield
+  const verge=new Paint()
+  for(const z of far?[129.5,130.5]:[86.7,93.7,100.2]){
+    verge.box(104.52,.51,z,.16,1.02,.19,'526064')
+    verge.box(104.52,.84,z,.171,.15,.201,'d3b97c')
+  }
+  paintedBatch(s,root,verge,'Parking access · bollards',true)
+}
+
 export function sector17Parts(s:Studio,root:TransformNode,id:string,kit:LaneKit){
   switch(id){
     case 'jagat-approach':return cinema(s,root,kit)
@@ -434,6 +464,8 @@ export function sector17Parts(s:Studio,root:TransformNode,id:string,kit:LaneKit)
     case 'chowk':return plaza(s,root,kit)
     case 'planted-edge':return planting(s,root,kit)
     case 'parking-walk':return parkingWalk(s,root,kit)
+    case 'parking-access':return parkingRoadDetail(s,root,false)
+    case 'parking-turn':return parkingRoadDetail(s,root,true)
     default:throw new Error('Unknown Sector 17 cell '+id)
   }
 }

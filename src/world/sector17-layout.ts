@@ -7,7 +7,9 @@ export const sector17Cells=[
   {id:'commercial-block',kind:'sector17',bounds:{x0:65,x1:78,z0:14,z1:64}},
   {id:'chowk',kind:'sector17',bounds:{x0:78,x1:104,z0:14,z1:64}},
   {id:'planted-edge',kind:'sector17',bounds:{x0:78,x1:104,z0:64,z1:84}},
-  {id:'parking-walk',kind:'sector17',bounds:{x0:78,x1:104,z0:84,z1:110}}
+  {id:'parking-walk',kind:'sector17',bounds:{x0:78,x1:104,z0:84,z1:110}},
+  {id:'parking-access',kind:'sector17',bounds:{x0:104,x1:124,z0:84,z1:107}},
+  {id:'parking-turn',kind:'sector17',bounds:{x0:104,x1:124,z0:107,z1:132}}
 ] as const satisfies readonly CellSpec[]
 export type Sector17Cell=typeof sector17Cells[number]['id']
 
@@ -16,7 +18,9 @@ export const sector17Links=[
   {a:'jagat-approach',b:'commercial-block',axis:'x',at:65,lo:22,hi:30,height:0},
   {a:'commercial-block',b:'chowk',axis:'x',at:78,lo:22,hi:30,height:0},
   {a:'chowk',b:'planted-edge',axis:'z',at:64,lo:85,hi:92,height:0},
-  {a:'planted-edge',b:'parking-walk',axis:'z',at:84,lo:86,hi:92,height:0}
+  {a:'planted-edge',b:'parking-walk',axis:'z',at:84,lo:86,hi:92,height:0},
+  {a:'parking-walk',b:'parking-access',axis:'x',at:104,lo:94,hi:100,height:0},
+  {a:'parking-access',b:'parking-turn',axis:'z',at:107,lo:104,hi:123.5,height:0}
 ] as const satisfies readonly Connector[]
 
 export const sector17Floors:Readonly<Record<Sector17Cell,Bounds>>={
@@ -24,7 +28,9 @@ export const sector17Floors:Readonly<Record<Sector17Cell,Bounds>>={
   'commercial-block':{x0:65,x1:78,z0:22,z1:30},
   chowk:{x0:78,x1:104,z0:18,z1:64},
   'planted-edge':{x0:81,x1:102,z0:64,z1:84},
-  'parking-walk':{x0:81,x1:104,z0:84,z1:108}
+  'parking-walk':{x0:81,x1:104,z0:84,z1:108},
+  'parking-access':{x0:104,x1:123.5,z0:86,z1:107},
+  'parking-turn':{x0:104,x1:123.5,z0:107,z1:131}
 }
 
 export const covers=(b:Bounds,x:number,z:number)=>x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1
@@ -60,6 +66,10 @@ export const sector17Rails=Object.entries(sector17Floors).flatMap(([id,bounds])=
     // Shared closed spans use one physical rail, even where floor widths differ.
     if(id==='planted-edge'&&axis==='z'&&at===64)return []
     if(id==='parking-walk'&&axis==='z'&&at===84)return [wallAlong(axis,at,102,104,.18,1.12)]
+    if(axis==='x'&&at===104){
+      if(id==='parking-access')return []
+      if(id==='parking-turn')return [wallAlong(axis,at,108,hi,.18,1.12)]
+    }
     const walls:Wall[]=[]
     let start=lo
     for(const opening of openings.sort((a,b)=>a.lo-b.lo)){
@@ -90,9 +100,11 @@ export const sector17Walls:readonly Wall[]=[
 
 export const sector17Route:readonly Point[]=[
   {x:44,z:26},{x:65,z:26},{x:78,z:26},{x:88.5,z:40},{x:88.5,z:64},{x:88.5,z:74},
-  {x:89,z:84},{x:91,z:94},{x:98,z:101}
+  {x:89,z:84},{x:91,z:94},{x:98,z:101},
+  {x:101,z:96.8},{x:104,z:96.8},{x:106.55,z:96.8},{x:106.55,z:123}
 ]
 export const commercialApproach={x:80,z:44}
 
 // The surface-parking apron lies on the service side of Street A.
 export const parkingApron={x0:104,x1:123.5,z0:86,z1:131}
+export const parkingRoad={x0:105.4,x1:122.6,z0:87,z1:129.75}

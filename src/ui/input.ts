@@ -37,7 +37,14 @@ export function controls(canvas:HTMLCanvasElement,command:(code:string)=>void){
     nub.style.transform='translate('+state.x*40+'px,'+(-state.y*40)+'px)'
   }
   stick.onpointermove=steer
-  element('jump').onpointerdown=e=>{e.preventDefault();command('Space')}
+  const jump=element('jump')
+  jump.onpointerdown=e=>{
+    e.preventDefault()
+    jump.setPointerCapture(e.pointerId)
+    keys.add('Space')
+    command('Space')
+  }
+  jump.onpointerup=jump.onpointercancel=jump.onlostpointercapture=()=>{keys.delete('Space')}
   stick.onlostpointercapture=()=>{state.x=state.y=0;joystick=-1;nub.style.transform=''}
   for(const [key,code] of Object.entries({action:'KeyE',day:'KeyN',wet:'KeyR',help:'Slash',journal:'KeyJ',camera:'KeyC',close:'Escape',resume:'Escape',again:'Restart'})){
     element(key).onclick=e=>{(e.currentTarget as HTMLElement).blur();command(code)}
