@@ -6,7 +6,8 @@ export const sector17Cells=[
   {id:'jagat-approach',kind:'sector17',bounds:{x0:44,x1:65,z0:14,z1:54}},
   {id:'commercial-block',kind:'sector17',bounds:{x0:65,x1:78,z0:14,z1:64}},
   {id:'chowk',kind:'sector17',bounds:{x0:78,x1:104,z0:14,z1:64}},
-  {id:'planted-edge',kind:'sector17',bounds:{x0:78,x1:104,z0:64,z1:84}}
+  {id:'planted-edge',kind:'sector17',bounds:{x0:78,x1:104,z0:64,z1:84}},
+  {id:'parking-walk',kind:'sector17',bounds:{x0:78,x1:104,z0:84,z1:110}}
 ] as const satisfies readonly CellSpec[]
 export type Sector17Cell=typeof sector17Cells[number]['id']
 
@@ -14,14 +15,16 @@ export const sector17Links=[
   {a:'lane-turn',b:'jagat-approach',axis:'x',at:44,lo:23,hi:29,height:0},
   {a:'jagat-approach',b:'commercial-block',axis:'x',at:65,lo:22,hi:30,height:0},
   {a:'commercial-block',b:'chowk',axis:'x',at:78,lo:22,hi:30,height:0},
-  {a:'chowk',b:'planted-edge',axis:'z',at:64,lo:85,hi:92,height:0}
+  {a:'chowk',b:'planted-edge',axis:'z',at:64,lo:85,hi:92,height:0},
+  {a:'planted-edge',b:'parking-walk',axis:'z',at:84,lo:86,hi:92,height:0}
 ] as const satisfies readonly Connector[]
 
 export const sector17Floors:Readonly<Record<Sector17Cell,Bounds>>={
   'jagat-approach':{x0:44,x1:65,z0:21.5,z1:33.5},
   'commercial-block':{x0:65,x1:78,z0:22,z1:30},
   chowk:{x0:78,x1:104,z0:18,z1:64},
-  'planted-edge':{x0:81,x1:102,z0:64,z1:81}
+  'planted-edge':{x0:81,x1:102,z0:64,z1:84},
+  'parking-walk':{x0:81,x1:104,z0:84,z1:108}
 }
 
 export const covers=(b:Bounds,x:number,z:number)=>x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1
@@ -56,6 +59,7 @@ export const sector17Rails=Object.entries(sector17Floors).flatMap(([id,bounds])=
     if(id==='jagat-approach'&&axis==='z'&&at===bounds.z1)openings.push({lo:jagatVolume.x-jagatVolume.w/2,hi:jagatVolume.x+jagatVolume.w/2})
     // Shared closed spans use one physical rail, even where floor widths differ.
     if(id==='planted-edge'&&axis==='z'&&at===64)return []
+    if(id==='parking-walk'&&axis==='z'&&at===84)return [wallAlong(axis,at,102,104,.18,1.12)]
     const walls:Wall[]=[]
     let start=lo
     for(const opening of openings.sort((a,b)=>a.lo-b.lo)){
@@ -85,6 +89,10 @@ export const sector17Walls:readonly Wall[]=[
 ]
 
 export const sector17Route:readonly Point[]=[
-  {x:44,z:26},{x:65,z:26},{x:78,z:26},{x:88.5,z:40},{x:88.5,z:64},{x:88.5,z:74}
+  {x:44,z:26},{x:65,z:26},{x:78,z:26},{x:88.5,z:40},{x:88.5,z:64},{x:88.5,z:74},
+  {x:89,z:84},{x:91,z:94},{x:98,z:101}
 ]
 export const commercialApproach={x:80,z:44}
+
+// The surface-parking apron lies on the service side of Street A.
+export const parkingApron={x0:104,x1:123.5,z0:86,z1:131}

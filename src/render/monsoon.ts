@@ -8,7 +8,7 @@ import {lane} from '../world/cell-map'
 import type {Point} from '../world/layout'
 
 const streetPits=[[-3.23,1],[2.95,14],[2.95,38],[2.95,61]]
-const sectorPits=[[60.2,23.8],[93,54.8]]
+const sectorPits=[[60.2,23.8],[93,54.8],[100.4,102.3]]
 export function potholes(road:Paint){
   const rng=seeded(210)
   for(const [x,z] of streetPits){

@@ -111,5 +111,5 @@ test('unreachable or off-map starts show a destination without drawing a false r
   assert.equal(gps.revision,1)
   gps.update({x:0,z:0},0,5000)
   assert.equal(gps.revision,1)
-  assert.equal(routeFrom(streetGraph,{x:99,z:99},approaches[0]),null)
+  assert.equal(routeFrom(streetGraph,{x:132,z:144},approaches[0]),null)
 })

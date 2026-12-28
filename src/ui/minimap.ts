@@ -4,7 +4,7 @@ import {mapHeading,mapPoint} from './map-projection'
 import {sector17Floors} from '../world/sector17-layout'
 
 const charcoal='#202529', amber='#edbc69'
-const left=-19,top=89,mapWidth=sector17Floors.chowk.x1-left+8,mapHeight=130,tilesPerMetre=8
+const left=-19,top=112,mapWidth=sector17Floors.chowk.x1-left+8,mapHeight=153,tilesPerMetre=8
 
 function makeBasemap(){
   const bitmap=document.createElement('canvas')

@@ -6,14 +6,14 @@ import type {LaneKit} from './cells'
 import {panel} from './shops'
 import {
   arcadeCover,arcadePosts,chowkBeds,chowkFeature,edgeBeds,jagatCover,jagatVolume,
-  sector17Floors,sector17Rails,shopsVolume
+  parkingApron,sector17Floors,sector17Rails,shopsVolume
 } from './sector17-layout'
 
 const stone='c6ac89',stoneEdge='eed2a3',shadeStone='9d846e',metal='465356'
 
 export function makeSector17Base(s:Studio){
   const paving=new Paint(),structures=new Paint()
-  const floorColours=['9d9381','ad9f88','bfa98d','b6a78d']
+  const floorColours=['9d9381','ad9f88','bfa98d','b6a78d','ae9d83']
   Object.values(sector17Floors).forEach(({x0,x1,z0,z1},i)=>{
     paving.box((x0+x1)/2,-.081,(z0+z1)/2,x1-x0,.162,z1-z0,floorColours[i])
   })
@@ -70,6 +70,9 @@ export function makeSector17Base(s:Studio){
     structures.box(bed.x,bed.high+.006,bed.z,bed.w-.38,.012,bed.d-.38,'78874e')
   }
   edgeBuildings(structures)
+  const apron=parkingApron
+  paving.box((apron.x0+apron.x1)/2,-.085,(apron.z0+apron.z1)/2,apron.x1-apron.x0,.17,
+    apron.z1-apron.z0,'555766')
   paving.mesh('Sector 17 resident stone pavement',s.street)
   s.cast(structures.mesh('Sector 17 resident architecture and boundaries',s.paint))
 }
@@ -395,12 +398,42 @@ function* planting(s:Studio,root:TransformNode,kit:LaneKit){
   walk.mesh('Planted edge · garden passage',s.street).parent=root
 }
 
+function* parkingWalk(s:Studio,root:TransformNode,kit:LaneKit){
+  const walk=new Paint()
+  bandedWalk(walk,82,103.6,85,106.5)
+  for(const x of [85.8,91.9,100.1])
+    pavingRect(walk,x,x+.22,84.3,106.3,'8d7965',.012)
+  for(let row=0;row<9;row++){
+    const z=86+row*2.2
+    for(const x of [83,87.2,92.5,97.4])pavingRect(walk,x,x+1.35,z,z+1.83,
+      row%2?'bdab91':'b29e84')
+  }
+  for(const z of [89,97,105,113,121,129])
+    pavingRect(walk,118.4,122.8,z,z+.105,'cbbda3')
+  walk.mesh('Street A · paving and parking bays',s.street).parent=root
+  yield
+
+  const facade=new Paint()
+  facade.box(78.15,2.35,99,5.4,4.7,17,'a47e64')
+  facade.box(77.64,3.68,103.2,4.08,7.36,4.2,'a17862')
+  facade.box(80.73,4.57,99,.33,.22,17.25,stoneEdge)
+  for(const [z,width,color] of [[93,3.08,'645c58'],[97.4,3.7,kit.trim],[102.7,4.25,'7d6354']] as const){
+    facade.box(80.86,1.48,z,.29,2.78,width,color)
+    facade.box(80.95,3.25,z,.41,.17,width+.2,stoneEdge)
+    for(let i=0;i<5;i++)facade.box(81.013,1.5,z+(i-2)*width*.16,.055,2.43,.075,'b19476')
+  }
+  paintedBatch(s,root,facade,'Street A · maintenance frontage and stair tower',true)
+  yield
+  panel(s,root,80.90,3.62,97.3,3.16,.49,'STREET A',kit.trim,'fff0cd',-Math.PI/2)
+}
+
 export function sector17Parts(s:Studio,root:TransformNode,id:string,kit:LaneKit){
   switch(id){
     case 'jagat-approach':return cinema(s,root,kit)
     case 'commercial-block':return commercial(s,root,kit)
     case 'chowk':return plaza(s,root,kit)
     case 'planted-edge':return planting(s,root,kit)
+    case 'parking-walk':return parkingWalk(s,root,kit)
     default:throw new Error('Unknown Sector 17 cell '+id)
   }
 }
