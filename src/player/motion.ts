@@ -1,11 +1,13 @@
 import { clamp, ground, move, shops } from '../world/layout.ts'
 import type { Point } from '../world/layout.ts'
 import {lane} from '../world/cell-map.ts'
+import {sector17Covers,covers} from '../world/sector17-layout.ts'
 
 export const WALK=2.65, SPRINT=6.8, AIM=1.1
 const gravity=17, launch=5.45
 export const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 export function ceiling(p:Point){
+  if(p.x>=lane.x1)return sector17Covers.find(roof=>covers(roof,p.x,p.z))?.height??Infinity
   if(p.x>lane.x0&&p.z>=lane.z0&&p.z<=lane.z1)return Infinity
   if(p.x<-10.25 && p.z>=4 && p.z<=12)return 2.63
   if(Math.abs(p.x)>8.33 && shops.some(z=>Math.abs(z-p.z)<5.3))return 2.33

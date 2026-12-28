@@ -1,10 +1,10 @@
 import {clamp,type Point} from '../world/layout'
 import {mapGeometry,StoryGPS} from '../world/navigation'
 import {mapHeading,mapPoint} from './map-projection'
-import {lane} from '../world/cell-map'
+import {sector17Floors} from '../world/sector17-layout'
 
 const charcoal='#202529', amber='#edbc69'
-const left=-19,top=89,mapWidth=lane.x1-left+8,mapHeight=130,tilesPerMetre=8
+const left=-19,top=89,mapWidth=sector17Floors.chowk.x1-left+8,mapHeight=130,tilesPerMetre=8
 
 function makeBasemap(){
   const bitmap=document.createElement('canvas')
@@ -22,6 +22,8 @@ function makeBasemap(){
   rectangle(mapGeometry.shop,'#383c3e','#676d70')
   mapGeometry.pavements.forEach(walk=>rectangle(walk,'#969b9f','#b0b5b8'))
   mapGeometry.roads.forEach(road=>rectangle(road,'#686e72'))
+  Object.values(mapGeometry.sectorFloors).forEach(floor=>rectangle(floor,'#99948b','#b5aa98'))
+  mapGeometry.planting.forEach(bed=>rectangle(bed,'#68785e'))
   ctx.strokeStyle='#9da3a7';ctx.lineWidth=.17
   ctx.setLineDash([1.2,1.3])
   for(const [from,to] of [[-37,19],[33,85]]){

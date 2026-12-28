@@ -1,4 +1,5 @@
 import {lane} from './cell-map.ts'
+import {chowkFeature,sector17Covers,sector17Links,sector17Support,sector17Walls,wallAlong} from './sector17-layout.ts'
 
 // Local metres. This is an authored test route, independent of the sheet coordinates.
 export type Point = {x:number, z:number}
@@ -42,10 +43,12 @@ for (const z of benches){
 for (const z of [-38.5,86.5]) block(0,z,21,.25,1.15)
 export {walls}
 
+const pedestrianOpening=sector17Links[0]
 export const laneBarriers:readonly Wall[]=[
   {x:(lane.x0+lane.x1)/2,z:lane.z0,w:lane.x1-lane.x0,d:.15,high:1.05},
   {x:(lane.x0+lane.x1)/2,z:lane.z1,w:lane.x1-lane.x0,d:.15,high:1.05},
-  {x:lane.x1,z:lane.centre,w:.19,d:lane.z1-lane.z0,high:1.15}
+  wallAlong('x',lane.x1,lane.z0,pedestrianOpening.lo,.19,1.15),
+  wallAlong('x',lane.x1,pedestrianOpening.hi,lane.z1,.19,1.15)
 ]
 export const laneSeats:Readonly<Record<string,Wall>>={
   'lane-entry':{x:18.4,z:22.35,w:2.7,d:1.45,high:.61,seat:true},
@@ -54,7 +57,7 @@ export const laneSeats:Readonly<Record<string,Wall>>={
 const liveLane=new Map<string,Wall>()
 const collisionWalls:Wall[]=[]
 function syncCollision(){
-  collisionWalls.splice(0,collisionWalls.length,...walls,...laneBarriers,
+  collisionWalls.splice(0,collisionWalls.length,...walls,...laneBarriers,...sector17Walls,
     ...Object.entries(laneSeats).map(([id,proxy])=>liveLane.get(id)??proxy))
 }
 syncCollision()
@@ -78,6 +81,11 @@ export function ground({x,z}:Point,includeSeats=false){
     }
     return 0
   }
+  if(x>=lane.x1&&sector17Support(x,z)){
+    const {x:cx,z:cz,w,d,high}=chowkFeature
+    if(includeSeats&&Math.abs(x-cx)<=w/2+.2&&Math.abs(z-cz)<=d/2+.2)return high
+    return 0
+  }
   if(includeSeats&&Math.abs(x-5.76)<.62&&benches.some(at=>Math.abs(z-at)<1.48))return .76
   // Dropped kerbs at both pedestrian crossings.
   const offset=Math.abs(x)-4.7
@@ -91,6 +99,7 @@ export function move(from:Point,dx:number,dz:number,obstacles=collisionWalls,fee
   const radius=.28
   for(let i=0;i<steps;i++){
     for(const axis of ['x','z'] as const){
+      const previous=p[axis]
       p[axis]+=axis==='x'?dx/steps:dz/steps
       for(const b of obstacles){
         if(b.seat && feet>=b.high)continue
@@ -99,7 +108,9 @@ export function move(from:Point,dx:number,dz:number,obstacles=collisionWalls,fee
           p[axis]=b[axis]+(p[axis]<b[axis]?-r:r)
         }
       }
+      if(p.x>lane.x1&&!sector17Support(p.x,p.z))p[axis]=previous
     }
+    if(p.x>lane.x1)continue
     p.x=clamp(p.x,p.z>4&&p.z<12?-15.7:-10,p.z>lane.z0&&p.z<lane.z1?lane.x1:lane.x0)
     p.z=clamp(p.z,-38,86)
   }
@@ -121,6 +132,31 @@ export function clearFraction(a:Point,b:Point,height:number,pad=0){
     if(lo<=hi)closest=Math.min(closest,lo)
   }
   return closest
+}
+type CameraPoint=Point&{y:number}
+function roofFraction(a:CameraPoint,b:CameraPoint,roof:typeof sector17Covers[number],pad:number,limit:number){
+  if(Math.max(a.x,b.x)<roof.x0-pad||Math.min(a.x,b.x)>roof.x1+pad||
+    Math.max(a.y,b.y)<roof.height-pad)return limit
+  let entry=0,exit=limit
+  for(const [axis,min,max] of [
+    ['x',roof.x0,roof.x1],['y',roof.height,roof.height+roof.thickness],['z',roof.z0,roof.z1]
+  ] as const){
+    const delta=b[axis]-a[axis]
+    if(Math.abs(delta)<1e-6){
+      if(a[axis]<min-pad||a[axis]>max+pad)return limit
+      continue
+    }
+    const first=(min-pad-a[axis])/delta,last=(max+pad-a[axis])/delta
+    entry=Math.max(entry,Math.min(first,last))
+    exit=Math.min(exit,Math.max(first,last))
+    if(entry>exit)return limit
+  }
+  return entry
+}
+export function orbitClearFraction(a:CameraPoint,b:CameraPoint,pad:number){
+  let limit=clearFraction(a,b,1.3,pad)
+  for(const roof of sector17Covers)limit=roofFraction(a,b,roof,pad,limit)
+  return limit
 }
 export function relative(forward:number,right:number,yaw:number){
   const scale=Math.max(1,Math.hypot(forward,right))

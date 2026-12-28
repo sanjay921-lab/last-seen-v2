@@ -1,7 +1,8 @@
 import type {Point} from './layout.ts'
+import {sector17Cells,sector17Links} from './sector17-layout.ts'
 
 export type Bounds={x0:number,x1:number,z0:number,z1:number}
-export type CellSpec={id:string,bounds:Bounds,kind:'frontage'|'lane'}
+export type CellSpec={id:string,bounds:Bounds,kind:'frontage'|'lane'|'sector17'}
 export type Connector={a:string,b:string,axis:'x'|'z',at:number,lo:number,hi:number,height:number}
 
 export const lane={x0:10,x1:44,z0:20.5,z1:31.5,seam:26,centre:26}
@@ -10,13 +11,15 @@ export const cellSpecs:readonly CellSpec[]=[
   {id:'junction',kind:'frontage',bounds:{x0:-17,x1:10,z0:4,z1:54}},
   {id:'arcade',kind:'frontage',bounds:{x0:-17,x1:10,z0:54,z1:88}},
   {id:'lane-entry',kind:'lane',bounds:{x0:lane.x0,x1:lane.seam,z0:lane.z0,z1:lane.z1}},
-  {id:'lane-turn',kind:'lane',bounds:{x0:lane.seam,x1:lane.x1,z0:lane.z0,z1:lane.z1}}
+  {id:'lane-turn',kind:'lane',bounds:{x0:lane.seam,x1:lane.x1,z0:lane.z0,z1:lane.z1}},
+  ...sector17Cells
 ]
 export const connectors:readonly Connector[]=[
   {a:'books',b:'junction',axis:'z',at:4,lo:-4.65,hi:4.65,height:0},
   {a:'junction',b:'arcade',axis:'z',at:54,lo:-4.65,hi:4.65,height:0},
   {a:'junction',b:'lane-entry',axis:'x',at:lane.x0,lo:lane.z0,hi:lane.z1,height:0},
-  {a:'lane-entry',b:'lane-turn',axis:'x',at:lane.seam,lo:lane.z0,hi:lane.z1,height:0}
+  {a:'lane-entry',b:'lane-turn',axis:'x',at:lane.seam,lo:lane.z0,hi:lane.z1,height:0},
+  ...sector17Links
 ]
 
 export const contains=(b:Bounds,p:Point)=>p.x>=b.x0&&p.x<b.x1&&p.z>=b.z0&&p.z<b.z1

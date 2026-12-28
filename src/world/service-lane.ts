@@ -26,8 +26,8 @@ export function makeLaneBase(s:Studio){
       rails.box(x+(isEnd?0:u),.51,z+(isEnd?u:0),.17,1.02,.17,iron)
     }
     for(const y of [.44,high-.05])rails.box(x,y,z,w,.075,d,isEnd?'b47c49':iron)
-    if(isEnd)for(let i=-4;i<=4;i++){
-      rails.box(x-.10,.76,z+i*1.08,.10,.44,.82,i%2?'f5c36c':'845b40')
+    if(isEnd)for(const offset of [-.53,.53]){
+      rails.box(x-.10,.76,z+offset,.10,.44,.78,offset>0?'f5c36c':'845b40')
     }
   }
   for(const z of [lane.z0+.51,lane.z1-.51])marks.box((lane.x0+lane.x1)/2,.006,z,lane.x1-lane.x0,.006,.08,'ba986b')
@@ -71,6 +71,6 @@ export function laneParts(s:Studio,root:TransformNode,id:string,kit:LaneKit){
     paint.box(x,2.92,z,.13,.43,1.84,kit.trim)
     const mesh=paint.mesh(id+' · sign frame',s.paint)
     mesh.parent=root
-    panel(s,root,x-.072,2.92,z,1.78,.38,near?'SERVICE LANE':'TURNING BAY',kit.trim,'fff0cd',Math.PI/2)
+    panel(s,root,x-.072,2.92,z,1.78,.38,near?'SERVICE LANE':'↑  CHOWK',kit.trim,'fff0cd',Math.PI/2)
   }]
 }

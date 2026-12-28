@@ -1,6 +1,7 @@
 import {reachable,subjects} from '../gameplay/case.ts'
 import {clamp,clearFraction,distance,walls,type Point} from './layout.ts'
 import {lane} from './cell-map.ts'
+import {commercialApproach,sector17Floors,sector17Route,sector17Support,jagatVolume,shopsVolume,chowkBeds,edgeBeds} from './sector17-layout.ts'
 
 export type Link = readonly [number,number]
 export type Graph = ReturnType<typeof makeGraph>
@@ -49,7 +50,11 @@ export function shortestPath(graph:Graph,starts:readonly Start[],goal:number){
 
 export function walkableSegment(a:Point,b:Point){
   for(const {x,z} of [a,b]){
-    if(x < -15.7||x>lane.x1||z < -38||z>86||(x < -10&&(z<=4||z>=12))
+    if(x>lane.x1){
+      if(!sector17Support(x,z))return false
+      continue
+    }
+    if(x < -15.7||z < -38||z>86||(x < -10&&(z<=4||z>=12))
       ||(x>lane.x0&&(z<=lane.z0||z>=lane.z1)))return false
   }
   if((a.x < -10)!==(b.x < -10)){
@@ -114,6 +119,14 @@ const door=add(-10.5,8),envelope=add(-13,8),clock=add(-1.5,60)
 links.push([west.get(8)!,door],[door,envelope],[west.get(60)!,clock])
 const laneSeam=add(lane.seam,lane.centre),laneEnd=add(lane.x1-1,lane.centre)
 links.push([east.get(lane.centre)!,laneSeam],[laneSeam,laneEnd])
+let last=laneEnd
+const sectorNodes=sector17Route.map(({x,z})=>{
+  const node=add(x,z)
+  links.push([last,node])
+  last=node
+  return node
+})
+links.push([sectorNodes[3],add(commercialApproach.x,commercialApproach.z)])
 export const streetGraph=makeGraph(points,links)
 export const approaches=[envelope,scooter,clock] as const
 
@@ -125,7 +138,9 @@ export const mapGeometry={
   pavements:[-1,1].flatMap(side=>[[-38,20.5],[31.5,86]].map(([z0,z1])=>({
     x0:side<0?-10:4.8,x1:side<0?-4.8:10,z0,z1
   }))),
-  buildings:walls.filter(wall=>wall.w>=8&&wall.high===15).map(({x,z,w,d})=>({
+  sectorFloors:sector17Floors,
+  planting:[...chowkBeds,...edgeBeds].map(({x,z,w,d})=>({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2})),
+  buildings:[...walls.filter(wall=>wall.w>=8&&wall.high===15),jagatVolume,shopsVolume].map(({x,z,w,d})=>({
     x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2
   })),
   shop:{x0:-16,x1:-10,z0:4,z1:12},

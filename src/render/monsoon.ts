@@ -4,12 +4,14 @@ import {StandardMaterial} from '@babylonjs/core/Materials/standardMaterial'
 import {Color3,col,Paint,seeded,v} from './geometry'
 import type {Studio} from './light'
 import {openToRain,waterLevel,poolSize} from '../world/weather'
+import {lane} from '../world/cell-map'
 import type {Point} from '../world/layout'
 
-const pits=[[ -3.23,1 ],[2.95,14],[2.95,38],[2.95,61]]
+const streetPits=[[-3.23,1],[2.95,14],[2.95,38],[2.95,61]]
+const sectorPits=[[60.2,23.8],[93,54.8]]
 export function potholes(road:Paint){
   const rng=seeded(210)
-  for(const [x,z] of pits){
+  for(const [x,z] of streetPits){
     road.oval(x,.014,z,.71,.021,.59,'867060',12,3,.23,rng)
     road.oval(x,.035,z,.58,.012,.49,'393744',12,3,.2,rng)
   }
@@ -24,7 +26,7 @@ function standingWater(s:Studio){
   glints.emissiveColor=col('cfeafa')
   glints.backFaceCulling=false
   const rng=seeded(241)
-  const pools=pits.map(([x,z],i)=>{
+  const pools=[...streetPits,...sectorPits].map(([x,z],i)=>{
     const pool=new Paint()
     for(let k=0;k<44;k++){
       const edge=(j:number)=>{
@@ -41,7 +43,8 @@ function standingWater(s:Studio){
     const surface=pool.mesh('pool '+i,mat)
     surface.position.set(x,.051,z)
     const rings=[]
-    for(let j=0;j<3;j++){
+    const ringsPerPool=i<streetPits.length?3:1
+    for(let j=0;j<ringsPerPool;j++){
       const p=new Paint()
       const pt=(k:number,r:number)=>v(Math.cos(k*Math.PI/9)*r,0,Math.sin(k*Math.PI/9)*r)
       for(let k=0;k<18;k++){
@@ -55,10 +58,11 @@ function standingWater(s:Studio){
     }
     return {surface,rings}
   })
-  return (level:number,t:number)=>{
+  return (level:number,t:number,p:Point)=>{
     mat.emissiveColor.set(.044,.074,.096).scaleInPlace(s.night?.5:1.35)
     for(const [i,{surface,rings}] of pools.entries()){
-      const radius=poolSize(level,i)
+      const nearby=i<streetPits.length||Math.hypot(surface.position.x-p.x,surface.position.z-p.z)<36
+      const radius=nearby?poolSize(level,i):0
       surface.setEnabled(radius>.001)
       if(radius<=.001)continue
       surface.scaling.set(radius,1,radius)
@@ -96,7 +100,7 @@ function shower(s:Studio,low:boolean){
   return (time:number,p:Point)=>{
     mesh.setEnabled(s.wet)
     if(!s.wet)return
-    // Tile only along the road. World coordinates stay fixed as the camera moves.
+    // Repeat the rain field around Meher. The resident shelter mask clips the drops.
     const cam=s.scene.activeCamera!,right=cam.getDirection(v(1,0,0))
     const start=p.z-15.5
     m.alpha=s.night?.34:.47
@@ -106,11 +110,12 @@ function shower(s:Studio,low:boolean){
       const y=11-((drop.h+time*drop.rate)%11)
       const wrapped=p.x>9?drop.x+23*Math.ceil((p.x-11.5-drop.x)/23):drop.x
       const x=wrapped+(y-5)*.084
-      if(!openToRain(x,z)||y<.48)continue
+      const h=drop.rate*.017
+      if(!openToRain(x,z)||y<.48||(x>lane.x1&&!openToRain(x-.084*h,z)))continue
       const dist=(cam.position.x-x)**2+(cam.position.z-z)**2+(cam.position.y-y)**2
       if(dist<.53)continue
       const w=.004+Math.min(.008,dist*.000048)
-      const dx=right.x*w,dz=right.z*w,h=drop.rate*.017
+      const dx=right.x*w,dz=right.z*w
       points[i++]=x-dx;points[i++]=y;points[i++]=z-dz
       points[i++]=x+dx;points[i++]=y;points[i++]=z+dz
       points[i++]=x-dx-.084*h;points[i++]=y-h;points[i++]=z-dz
@@ -126,7 +131,7 @@ export function monsoon(s:Studio,low:boolean){
   let level=0
   return (t:number,dt:number,p:Point)=>{
     level=waterLevel(level,s.wet,dt)
-    pools(level,t)
+    pools(level,t,p)
     rain(t,p)
     return level
   }

@@ -199,6 +199,7 @@ test('lane proxy and active seat have the same contact and 24 airborne seam cros
     assert.ok(airborneAtSeam&&motion.grounded)
     assert.ok(sign*(point.x-x)>4)
   }
-  assert.ok(move({x:40,z:26},20,0).x<lane.x1)
+  assert.ok(move({x:40,z:26},20,0).x>lane.x1)
+  assert.ok(move({x:40,z:22},20,0).x<lane.x1)
   assert.ok(move({x:27,z:26},0,20).z<lane.z1)
 })

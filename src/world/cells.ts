@@ -25,7 +25,7 @@ type Options={
   now?:()=>number,buildMs?:number,latencySeconds?:number
 }
 type Factory=(spec:CellSpec,manifest:Manifest,kit?:LaneKit)=>CellContent
-const kitUrl='/world/assets/lane-kit.json?v=1'
+const kitUrls={lane:'/world/assets/lane-kit.json?v=1',sector17:'/world/assets/sector17-palette.json?v=1'}
 const reserveMetres=8
 export const initialLatencySeconds=.85
 
@@ -41,22 +41,25 @@ function parseManifest(raw:string,spec:CellSpec):Manifest{
     !m.requires.every((key:unknown)=>key==='gouache'||key==='windows'))throw new Error('Invalid manifest '+spec.id)
   const assets=m.assets??[],collision=m.collision??[]
   if(!Array.isArray(assets)||!Array.isArray(collision)||
+    (spec.kind==='frontage'
+      ?assets.length!==0
+      :assets.length!==1||assets[0]!==kitUrls[spec.kind]||m.facades.length!==0)||
     (spec.kind==='lane'
-      ?assets.length!==1||assets[0]!==kitUrl||collision.length!==1||collision[0]!==spec.id||m.facades.length!==0
-      :assets.length!==0||collision.length!==0))throw new Error('Invalid cell resources '+spec.id)
+      ?collision.length!==1||collision[0]!==spec.id
+      :collision.length!==0))throw new Error('Invalid cell resources '+spec.id)
   return {...m,assets,collision}
 }
 
 function parseKit(raw:string):LaneKit{
   const kit=JSON.parse(raw)
   for(const key of ['trim','wood','plaster','foliage']){
-    if(typeof kit[key]!=='string'||!/^[a-f\d]{6}$/i.test(kit[key]))throw new Error('Invalid lane material recipe')
+    if(typeof kit[key]!=='string'||!/^[a-f\d]{6}$/i.test(kit[key]))throw new Error('Invalid cell material recipe')
   }
   return kit
 }
 
 const pendingStages=new Set<Stage>(['requested','downloaded','parsed','instantiated','gpu-ready'])
-const keepDistance=(spec:CellSpec,lead:number)=>Math.max(spec.kind==='lane'?24:40,lead+10)
+const keepDistance=(spec:CellSpec,lead:number)=>Math.max(spec.kind==='frontage'?40:24,lead+10)
 function recordSample(samples:number[],value:number){
   if(samples.length>=240)samples.shift()
   samples.push(value)

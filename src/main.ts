@@ -15,7 +15,7 @@ import {monsoon} from './render/monsoon'
 import {Motion,WALK,SPRINT,AIM} from './player/motion'
 import {student,pedestrians} from './player/actor'
 import {street} from './world/street'
-import {spawn,checkpoint,distance,relative,clearFraction,clamp,laneCollisionOwners} from './world/layout'
+import {spawn,checkpoint,distance,relative,orbitClearFraction,clamp,laneCollisionOwners} from './world/layout'
 import {investigate,fresh,reachable,subjects,readBook} from './gameplay/case'
 import {controls,element as el} from './ui/input'
 import {minimap} from './ui/minimap'
@@ -188,7 +188,7 @@ async function start(){
     if(photo)cam.position.copyFrom(pivot)
     else{
       const dest=pivot.subtract(dir.scale(inside?2.86:view.dist))
-      const f=clearFraction(pivot,dest,1.3,.16)
+      const f=orbitClearFraction(pivot,dest,.16)
       Vector3.LerpToRef(pivot,dest,Math.max(.04,f-.025),cam.position)
       cam.position.y=clamp(cam.position.y,h+.31,cam.position.x<-8.1?2.31:6)
       hero.root.setEnabled(Vector3.Distance(pivot,cam.position)>.65)

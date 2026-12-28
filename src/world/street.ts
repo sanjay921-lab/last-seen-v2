@@ -9,6 +9,7 @@ import {setLaneCollision,type Point} from './layout'
 import {PointLight} from '@babylonjs/core/Lights/pointLight'
 import {potholes} from '../render/monsoon'
 import {Mesh} from '@babylonjs/core/Meshes/mesh'
+import {makeSector17Base,sector17Parts} from './sector17-art'
 
 const metal='354043',cream='ffe6b5',rubber='242531'
 const rand=seeded(811)
@@ -98,13 +99,18 @@ export async function street(s:Studio){
   const p=new Paint(),stones=new Paint(),glow=new Paint(),road=new Paint()
   const posts:PointLight[]=[]
   road.box(0,-.105,25,9.6,.21,215,'585966')
-  road.box(0,-.107,26,130,.21,11,'585966')
-  stones.box(0,-.3,23,200,.27,250,'698345')
+  road.box(-10.5,-.107,26,109,.21,11,'585966')
+  stones.box(12,-.3,23,224,.27,250,'698345')
   for(let z=-52;z<102;z+=5)if(z<17||z>32)stones.box(0,.009,z,.093,.013,2.32,'e9cf8a')
   for(let i=0;i<320;i++){
     const x=rand()*9-4.5,z=rand()*130-40
     road.box(x,.004,z,.04+rand()*.43,.005,.029+rand()*.36,i%2?'605f65':'494d59')
   }
+  const sectorLights=[[56.9,3.05,32.8],[80.1,2.92,46.8]].map(([x,y,z])=>{
+    const light=new PointLight('Sector 17 arcade light',v(x,y,z),s.scene)
+    light.diffuse=col('edb777');light.range=8;light.intensity=.48;light.setEnabled(false)
+    return light
+  })
   for(const z of [19,33])for(let j=-5;j<=5;j++)stones.box(j*.85,.014,z,.44,.017,2.21,'f6e1c2')
   for(const side of [-1,1]){
     for(const z of [20.3,31.7])signal(p,5.2*side,z)
@@ -183,12 +189,15 @@ export async function street(s:Studio){
   proxies.mesh('distant facades',s.paint)
   // The quest interior stays available during travel, retries and reloads.
   const laneProxies=makeLaneBase(s)
+  makeSector17Base(s)
   const cells=new WorldStream((spec,manifest,kit):CellContent=>{
-    if(spec.kind==='lane'&&!kit)throw new Error('Missing lane kit')
+    if(spec.kind!=='frontage'&&!kit)throw new Error('Missing cell palette for '+spec.id)
     const root=new TransformNode('stream · '+spec.id,s.scene)
     root.setEnabled(false)
     function* staged(){
-      if(kit){
+      if(spec.kind==='sector17'&&kit){
+        yield* sector17Parts(s,root,spec.id,kit)
+      }else if(kit){
         for(const part of laneParts(s,root,spec.id,kit))yield part()
       }else{
         for(const index of manifest.facades)for(const side of [-1,1]){
@@ -212,7 +221,7 @@ export async function street(s:Studio){
       },
       active(enabled){
         root.setEnabled(enabled)
-        if(kit){
+        if(spec.kind==='lane'){
           setLaneCollision(spec.id,enabled)
           laneProxies.get(spec.id)!.setEnabled(!enabled)
         }
@@ -226,5 +235,9 @@ export async function street(s:Studio){
     cells.update({point,velocity,look,airborne})
     lights.forEach((m,i)=>m.setEnabled(i===(time%16<7?2:time%16<9?1:0)))
     for(const lamp of posts)lamp.setEnabled(s.night&&Math.abs(lamp.position.z-point.z)<15)
+    for(const lamp of sectorLights){
+      const {x,z}=lamp.position
+      lamp.setEnabled(s.night&&Math.hypot(x-point.x,z-point.z)<16)
+    }
   }}
 }
