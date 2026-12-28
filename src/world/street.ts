@@ -201,13 +201,12 @@ export async function street(s:Studio){
     let readyCount=0
     return {
       steps:staged(),
-      ready(){
+      ready(deadline){
+        const until=Math.min(deadline,performance.now()+.7)
         meshes??=root.getChildMeshes()
-        const until=performance.now()+.7
-        while(readyCount<meshes.length){
+        while(readyCount<meshes.length&&performance.now()<until){
           if(!meshes[readyCount].isReady(true))return false
           readyCount++
-          if(performance.now()>=until)break
         }
         return readyCount===meshes.length
       },

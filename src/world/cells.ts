@@ -7,7 +7,7 @@ export type LaneKit={trim:string,wood:string,plaster:string,foliage:string}
 export type Manifest={id:string,version:1,facades:number[],requires:string[],collision:string[],assets:string[]}
 export type CellContent={
   steps:Iterator<void|Promise<void>,void>
-  ready:()=>boolean
+  ready:(deadline:number)=>boolean
   active:(enabled:boolean)=>void
   drawn:()=>boolean
   dispose:()=>void
@@ -216,11 +216,12 @@ export class WorldStream{
 
   private build(wanted:Map<string,unknown>){
     const start=this.now()
+    const deadline=start+this.buildMs
     let worked=false
     const work=[...this.entries.values()].filter(e=>!e.building&&wanted.has(e.spec.id)&&
       (e.stage==='parsed'||e.stage==='instantiated')).sort((a,b)=>a.rank-b.rank)
     for(const entry of work){
-      if(worked&&this.now()-start>=this.buildMs)break
+      if(worked&&this.now()>=deadline)break
       worked=true
       try{
         if(!entry.content){
@@ -229,7 +230,7 @@ export class WorldStream{
           this.prepared.delete(entry)
         }
         const content=entry.content
-        while(entry.stage==='parsed'&&this.now()-start<this.buildMs){
+        while(entry.stage==='parsed'&&this.now()<deadline){
           const step=content.steps.next()
           if(step.done){
             this.mark(entry,'instantiated')
@@ -245,7 +246,7 @@ export class WorldStream{
           }
         }
         if(entry.building||entry.stage==='parsed')continue
-        if(this.now()-start<this.buildMs&&content.ready()){
+        if(this.now()<deadline&&content.ready(deadline)){
           this.mark(entry,'gpu-ready')
           this.activate(entry)
         }

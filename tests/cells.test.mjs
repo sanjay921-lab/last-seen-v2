@@ -77,6 +77,36 @@ test('prefetch, resource deduplication, active support pins, retention and real 
   assert.ok(stream.bytes>0&&stream.bytes<64*1024)
 })
 
+test('readiness shares the construction deadline and defers activation until all checks finish',async()=>{
+  let ms=0,checks=0,activations=0
+  const remaining=[]
+  const stream=new WorldStream(()=>({
+    steps:(function*(){ms+=1.5;yield})(),
+    ready(deadline){
+      remaining.push(deadline-ms)
+      if(ms+.75>deadline)return false
+      while(checks<2&&ms+.75<=deadline){ms+=.75;checks++}
+      return checks===2
+    },
+    active:enabled=>{if(enabled)activations++},
+    drawn:()=>true,
+    dispose:()=>{}
+  }),{now:()=>ms,fetcher:stock,specs:[cellSpecs[0]],connectors:[]})
+  const frame=()=>stream.update({point:{x:0,z:-32},velocity:{x:0,z:0},look:{x:0,z:1},airborne:false})
+  frame()
+  await settle()
+  ms=17;frame()
+  assert.deepEqual(remaining,[.5])
+  assert.equal(checks,0)
+  assert.equal(activations,0)
+  assert.deepEqual(stream.requested,['books'])
+  ms=34;frame()
+  assert.deepEqual(remaining,[.5,2])
+  assert.equal(checks,2)
+  assert.equal(activations,1)
+  assert.deepEqual(stream.active,['books'])
+})
+
 test('unloading prevents late work from activating and disposes the stale root exactly once',async()=>{
   let finish
   const held=new Promise(resolve=>{finish=resolve})
