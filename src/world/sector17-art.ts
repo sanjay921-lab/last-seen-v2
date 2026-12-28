@@ -13,7 +13,7 @@ const stone='c6ac89',stoneEdge='eed2a3',shadeStone='9d846e',metal='465356'
 
 export function makeSector17Base(s:Studio){
   const paving=new Paint(),structures=new Paint()
-  const floorColours=['a69b88','bbaa94','c8b197','bbaa8e']
+  const floorColours=['9d9381','ad9f88','bfa98d','b6a78d']
   Object.values(sector17Floors).forEach(({x0,x1,z0,z1},i)=>{
     paving.box((x0+x1)/2,-.081,(z0+z1)/2,x1-x0,.162,z1-z0,floorColours[i])
   })
@@ -38,7 +38,20 @@ export function makeSector17Base(s:Studio){
   structures.box(56.9,jagatCover.height+jagatCover.thickness/2,(jagatCover.z0+jagatCover.z1)/2,
     jagatCover.x1-jagatCover.x0,jagatCover.thickness,jagatCover.z1-jagatCover.z0,'926251')
   const c=shopsVolume
-  structures.box(c.x,c.high/2,c.z,c.w,c.high,c.d,'b68164')
+  const front=c.x+c.w/2
+  structures.box(c.x,5.72,c.z,c.w,c.high-3.04,c.d,'b68164')
+  structures.box(c.x-.29,1.52,c.z,c.w-.58,3.04,c.d,'936d57')
+  // The continuous stone sill marks the resident wall line along the recessed display bays.
+  structures.box(front-.18,.19,c.z,.36,.38,c.d,'977760')
+  for(const z of [32.72,39.32,46.83,54.45,61.28])
+    structures.box(front-.27,1.73,z,.54,2.69,.44,'b58b6b')
+  // Keep the facade rhythm readable from Chowk while its display detail is out of range.
+  for(const y of [4.54,6.64]){
+    for(const z of [36.05,43.2,50.65,58.05])
+      structures.box(front+.017,y,z,.045,1.43,4.78,'7c655b')
+    structures.box(front+.14,y-.70,47,.32,.091,28.63,'c5a281')
+    structures.box(c.x-c.w/2-.036,y-.70,37.12,.103,.115,9,'c5a281')
+  }
   structures.box(c.x-.45,8.6,c.z-8,9.8,1.15,9.1,'b78560')
   structures.box(c.x-.8,8.54,c.z+8.8,9.1,.73,7.3,'a17760')
   const canopy=arcadeCover
@@ -54,9 +67,9 @@ export function makeSector17Base(s:Studio){
   structures.box(seat.x,.58,seat.z,seat.w,.12,seat.d,stone)
   for(const bed of [...chowkBeds,...edgeBeds]){
     structures.box(bed.x,bed.high/2,bed.z,bed.w,bed.high,bed.d,stone)
-    paving.box(bed.x,bed.high+.006,bed.z,bed.w-.38,.012,bed.d-.38,'78874e')
+    structures.box(bed.x,bed.high+.006,bed.z,bed.w-.38,.012,bed.d-.38,'78874e')
   }
-  paving.mesh('Sector 17 resident paving and soil',s.paint)
+  paving.mesh('Sector 17 resident stone pavement',s.street)
   s.cast(structures.mesh('Sector 17 resident architecture and boundaries',s.paint))
 }
 
@@ -98,6 +111,15 @@ function* cinema(s:Studio,root:TransformNode,kit:LaneKit){
   }
   p.box(56.9,3.59,face-1.67,11.74,.16,.14,stoneEdge)
   p.box(56.9,4.08,face-.23,11.1,1.04,.34,kit.trim)
+  for(const [x,tone] of [[51.35,'8c5548'],[62.35,'597272']] as const){
+    p.box(x,1.68,face-.09,.93,1.36,.12,'a17e5d')
+    p.box(x,1.68,face-.167,.79,1.21,.024,tone)
+    p.box(x,2.08,face-.184,.60,.09,.018,'e2c697')
+    p.box(x,1.32,face-.184,.48,.04,.018,'dfbf91')
+    p.box(x,1.43,face-.184,.62,.04,.018,'c9ab82')
+  }
+  p.box(56.9,2.77,face-.23,7.61,.26,.29,'8d654d')
+  p.box(56.9,2.89,face-.39,7.75,.07,.076,'c3a37e')
   yield
   for(const x of [51.2,62.65]){
     p.box(x,5.65,face-.043,2.05,4.5,.10,'775c53')
@@ -123,28 +145,57 @@ function* cinema(s:Studio,root:TransformNode,kit:LaneKit){
   const walk=new Paint()
   bandedWalk(walk,44,65,22.25,33.07)
   for(const x of [47,48,63,64])pavingRect(walk,x-.065,x+.065,23,29,'ddd0ab',.014)
-  paintedBatch(s,root,walk,'Street D · pedestrian paving')
+  walk.mesh('Street D · pedestrian paving',s.street).parent=root
 }
 
 function* commercial(s:Studio,root:TransformNode,kit:LaneKit){
   const p=new Paint(),glow=new Paint()
   const bays=[
-    {z:36.05,w:6.4,trim:'956047',glass:'46595b',screen:false},
-    {z:43.2,w:7.3,trim:'547471',glass:'566361',screen:true},
-    {z:50.65,w:7.4,trim:'a27451',glass:'4b5661',screen:false},
-    {z:58.05,w:6.6,trim:'7b6356',glass:'48545d',screen:true}
+    {z:36.05,w:6.4,trim:'86543c',glass:'465958',kind:'shutter'},
+    {z:43.2,w:7.3,trim:'527371',glass:'435957',kind:'paper'},
+    {z:50.65,w:7.4,trim:'966947',glass:'505865',kind:'cloth'},
+    {z:58.05,w:6.6,trim:'796057',glass:'474e53',kind:'counter'}
   ]
-  for(const {z,w,trim,glass,screen} of bays){
-    p.box(78.035,1.39,z,.11,2.78,w,'5c4d46')
-    p.box(78.1,.34,z,.14,.68,w,trim)
-    p.box(78.165,2.69,z,.19,.39,w,trim)
-    for(const offset of [-.44,-.18,.17,.44]){
-      p.box(78.12,1.46,z+w*offset,.16,1.54,.12,'c2aa8a')
+  for(const {z,w,trim,glass,kind} of bays){
+    p.box(77.435,1.47,z,.10,2.78,w,'514640')
+    p.box(77.72,2.64,z,.52,.28,w,trim)
+    p.box(77.89,2.78,z,.27,.09,w,stoneEdge)
+    const left=z-w*.37,right=z+w*.37
+    if(kind==='shutter'){
+      p.box(77.53,1.36,z,.11,1.92,w*.69,'505953')
+      for(let i=0;i<12;i++)p.box(77.603,.48+i*.144,z,.043,.046,w*.68,'718077')
+      p.box(77.75,1.38,right,.28,2.04,.14,trim)
+    }else{
+      p.box(77.53,1.45,z,.13,1.99,w*.79,glass)
+      p.box(77.67,.76,z,.30,.13,w*.72,trim)
+      for(const end of [left,right])p.box(77.72,1.48,end,.22,2.04,.1,'c4a685')
+      if(kind==='paper'){
+        for(const y of [1.08,1.44,1.81]){
+          p.box(77.65,y,z-.91,.22,.055,2.97,'887257')
+          for(let i=0;i<7;i++){
+            const height=.16+i%3*.059
+            const color=['c9ad75','a67b64','75908a','d0bd98'][i%4]
+            p.box(77.675,y+.028+height/2,z-2.23+i*.38,.16,height,.30,color)
+          }
+        }
+        p.box(77.82,1.39,z+1.53,.22,2.07,.06,'b08f6b')
+      }else if(kind==='cloth'){
+        for(let i=0;i<6;i++){
+          const color=['aa745e','c7a47d','708181','a29371','a76c5b','667f79'][i]
+          p.box(77.67,1.55+i%2*.08,z-1.8+i*.65,.13,.84+i%3*.21,.46,color)
+          p.box(77.75,1.52+i%2*.08,z-1.8+i*.65,.038,.06,.46,'d0ba94')
+        }
+      }else{
+        p.box(77.71,1.12,z-.43,.39,.12,w*.64,'d1aa75')
+        for(let i=0;i<5;i++){
+          const at=z-1.45+i*.39
+          p.rod(v(77.69,1.18,at),v(77.69,1.35,at),.111,'a78964',.135,6)
+        }
+        p.box(77.62,1.79,z+1.38,.07,1.13,.76,'a28b6c')
+      }
     }
-    p.box(78.095,1.48,z-w*.295,.08,1.45,w*.24,glass)
-    p.box(78.101,1.52,z+w*.305,.08,1.54,w*.26,glass)
-    p.box(78.133,1.20,z,.12,2.37,w*.25,screen?'586c69':'79675d')
-    p.box(78.196,1.13,z+w*.093,.055,.052,.18,'d8bb82')
+    yield
+    const screen=kind==='paper'||kind==='counter'
     for(const y of [4.54,6.64]){
       p.box(78.015,y,z,.11,1.46,w*.78,'755749')
       const divisions=screen?6:3
@@ -159,6 +210,13 @@ function* commercial(s:Studio,root:TransformNode,kit:LaneKit){
     yield
   }
   for(const y of [3.59,8.35])p.box(78.15,y,47,.62,.25,28.95,stoneEdge)
+  // Turn the arcade's cornice and screened upper windows around its visible end.
+  const end=shopsVolume.x-shopsVolume.w/2
+  for(const y of [3.63,6.01,8.28])p.box(end-.08,y,37.12,.31,.19,9.03,stoneEdge)
+  for(const z of [34.18,36.47,38.76]){
+    p.box(end-.027,5.02,z,.11,2.12,1.67,'765e54')
+    for(let i=0;i<4;i++)p.box(end-.10,5.02,z+(i-1.5)*.33,.14,1.84,.11,'be9875')
+  }
   for(const z of [33,39.6,46.8,54.5,61]){
     p.box(78.16,5.7,z,.33,4.85,.47,kit.plaster)
     p.box(78.359,5.74,z,.075,4.57,.085,stoneEdge)
@@ -172,7 +230,7 @@ function* commercial(s:Studio,root:TransformNode,kit:LaneKit){
   const walk=new Paint()
   bandedWalk(walk,65,78,22.35,29.65)
   for(let z=33;z<61;z+=1.85)pavingRect(walk,78.15,81.6,z,z+.056,'927a68')
-  paintedBatch(s,root,walk,'Commercial passage and arcade · stone courses')
+  walk.mesh('Commercial passage and arcade · stone courses',s.street).parent=root
 }
 
 function* plaza(s:Studio,root:TransformNode,kit:LaneKit){
@@ -191,16 +249,24 @@ function* plaza(s:Studio,root:TransformNode,kit:LaneKit){
     const z=21.3+row*2.77
     for(let i=0;i<7;i++){
       const x=85+i*2.15+row%2*.18
-      if(rng()>.45)pavingRect(paving,x,x+2.07,z,z+2.68,rng()>.5?'c2ac92':'cdb49b')
+      if(rng()>.23)pavingRect(paving,x,x+2.07,z,z+2.67,
+        ['c3ad90','b39a82','c9b49a','bba78d'][Math.floor(rng()*4)])
     }
     if(row%4===3)yield
   }
-  for(const z of [36.5,54.2])for(let i=0;i<5;i++){
-    const x=90.8+i*1.7
-    pavingRect(paving,x,x+1.16,z,z+.29,kit.plaster,.016)
-    pavingRect(paving,x+.26,x+.89,z-.29,z+.58,'b29276',.019)
+  // A quiet field of dark stone sets the seating court apart from the through route.
+  for(const x of [91.3,97.7]){
+    pavingRect(paving,x,x+.36,42.8,50.9,'8f7560',.017)
+    pavingRect(paving,x+.38,x+.474,42.8,50.9,'e0c597',.019)
   }
-  paintedBatch(s,root,paving,'Chowk · inset stone paving')
+  for(const z of [42.8,50.54]){
+    pavingRect(paving,91.3,98.06,z,z+.36,'8f7560',.017)
+  }
+  for(let i=0;i<10;i++){
+    const z=43.1+i*.77
+    pavingRect(paving,90.72,91.11,z,z+.32,'b19678',.015)
+  }
+  paving.mesh('Chowk · staggered stone slabs and seat court',s.street).parent=root
   yield
   const seat=new Paint()
   const {x,z,w,d,high}=chowkFeature
@@ -210,18 +276,25 @@ function* plaza(s:Studio,root:TransformNode,kit:LaneKit){
       seat.box(side,high+.006,z+(i-3.5)*.68,.32,.012,.61,i%2?kit.wood:'a67c5c')
     }
     seat.box(x,.46,z+edge*(d/2+.016),w-.45,.085,.025,'dac49d')
+    for(let i=0;i<6;i++)seat.box(x+(i-2.5)*.63,.275,z+edge*(d/2+.018),.54,.15,.032,
+      i%2?'94715b':'a3856e')
   }
-  // A flush geometric inlay, with no projection into the walking path.
-  for(let i=0;i<6;i++){
-    const a=i*Math.PI/3
-    seat.rod(v(x,high+.007,z),v(x+1.15*Math.cos(a),high+.007,z+1.15*Math.sin(a)),.006,kit.trim,.006,4)
+  // A flush stone inlay gives the seat a legible center from the through path.
+  const inlayY=high+.007
+  const center=v(x,inlayY,z)
+  const tips=[v(x-1.61,inlayY,z),v(x,inlayY,z-2.10),v(x+1.61,inlayY,z),v(x,inlayY,z+2.10)]
+  for(let i=0;i<4;i++){
+    const inner=center.add(tips[i].subtract(center).scale(.81))
+    const next=tips[(i+1)%4],innerNext=center.add(next.subtract(center).scale(.81))
+    seat.face([center,inner,innerNext],i%2?'af9274':'b9a083',v(0,1,0))
+    seat.face([inner,tips[i],next,innerNext],i%2?'856c59':'98806a',v(0,1,0))
   }
   paintedBatch(s,root,seat,'Chowk · low stone seat and brass inlay')
   yield
-  yield* grove(s,root,kit,chowkBeds,'Chowk shade gardens',1617)
+  yield* grove(s,root,kit,chowkBeds,'Chowk shade gardens',1617,true)
 }
 
-function* grove(s:Studio,root:TransformNode,kit:LaneKit,beds:readonly Wall[],name:string,seed:number){
+function* grove(s:Studio,root:TransformNode,kit:LaneKit,beds:readonly Wall[],name:string,seed:number,civic=false){
   const rand=seeded(seed)
   for(const [index,bed] of beds.entries()){
     const p=new Paint()
@@ -229,14 +302,15 @@ function* grove(s:Studio,root:TransformNode,kit:LaneKit,beds:readonly Wall[],nam
       [[bed.x+bed.w*.19,bed.z-bed.d*.22],[bed.x-bed.w*.13,bed.z+.2],[bed.x+bed.w*.16,bed.z+bed.d*.24]]
     for(const [x,z] of spots){
       const base=v(x,bed.high,z)
-      const fork=v(x+.19,2.38+rand()*.38,z-.12)
+      const spread=.86+rand()*.35
+      const fork=v(x+.19,2.38+rand()*.57,z-.12)
       p.rod(base,fork,.13,'6d5140',.085,7)
       for(let k=0;k<5;k++){
         const a=k*2.4
-        const d=.52+rand()*.64
+        const d=(.52+rand()*.64)*spread
         const tip=v(x+Math.cos(a)*d,3.05+rand()*.97,z+Math.sin(a)*d)
         p.rod(fork,tip,.062,'826449',.028,6)
-        p.oval(tip.x,tip.y+.43,tip.z,.9+rand()*.32,.62+rand()*.2,1.01,
+        p.oval(tip.x,tip.y+.43,tip.z,.78+rand()*.43,.54+rand()*.28,spread,
           k%3===0?'a1a857':kit.foliage,8,4,.33,rand)
       }
       yield
@@ -246,6 +320,27 @@ function* grove(s:Studio,root:TransformNode,kit:LaneKit,beds:readonly Wall[],nam
       p.oval(x,bed.high+.08,z,.27+rand()*.21,.19,.3,i%2?'a49d55':'727f4d',7,3,.27,rand)
     }
     yield
+    if(index===1){
+      // The fixed planter footprint keeps this fixture clear of the pedestrian line.
+      const x=bed.x-bed.w/2+.48,z=bed.z-.88
+      for(const offset of [-.86,.86])p.box(x,1.38,z+offset,.18,1.56,.15,'766854')
+      p.box(x,2.05,z,.17,.93,2.12,'947458')
+      p.box(x-.101,2.09,z,.05,.74,1.91,civic?'536966':'71805c')
+      if(civic){
+        // Hand-painted notice cards and pin rails use the same mesh as the planting.
+        for(const [offset,y,w,h,tone] of [
+          [-.58,2.14,.46,.51,'d4bd92'],[.04,2.23,.55,.36,'c3a080'],[.59,1.99,.35,.31,'e0ca9f']
+        ] as const){
+          p.box(x-.132,y,z+offset,.015,h,w,tone)
+          p.box(x-.143,y+.053,z+offset,.008,.027,w*.66,'83765e')
+          p.box(x-.143,y-.042,z+offset,.008,.022,w*.52,'9c8363')
+        }
+      }else{
+        // Slatted windbreak and low flowers close the view into the garden bed.
+        for(let i=0;i<10;i++)p.box(x-.142,2.09,z+(i-4.5)*.18,.07,.75,.063,'bd9871')
+        for(let i=0;i<5;i++)p.oval(x-.22,bed.high+.26,z+(i-2)*.38,.15,.15,.16,'a2786c',6,3)
+      }
+    }
     paintedBatch(s,root,p,name+' · '+(index+1),true)
     yield
   }
@@ -257,7 +352,12 @@ function* planting(s:Studio,root:TransformNode,kit:LaneKit){
   for(const x of [86,91.95])pavingRect(walk,x,x+.34,64.1,79.75,'9f805f')
   for(let z=65.3;z<80;z+=1.25)pavingRect(walk,86.35,91.93,z,z+.058,'a48b75')
   for(let i=0;i<5;i++)pavingRect(walk,85+i*1.4,86.15+i*1.4,79.1,79.33,'d2b995',.014)
-  paintedBatch(s,root,walk,'Planted edge · garden passage')
+  const rng=seeded(785)
+  for(const x of [85.37,92.48])for(let i=0;i<20;i++){
+    const z=66+rng()*12,offset=rng()*.62
+    pavingRect(walk,x+offset,x+offset+.08,z,z+.17,i%3?'a58d5c':'b49871',.017)
+  }
+  walk.mesh('Planted edge · garden passage',s.street).parent=root
 }
 
 export function sector17Parts(s:Studio,root:TransformNode,id:string,kit:LaneKit){

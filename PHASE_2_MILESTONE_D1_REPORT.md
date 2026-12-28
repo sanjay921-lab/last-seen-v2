@@ -40,7 +40,7 @@ The existing spatial index, predictive ranking, two download slots and current/l
 - Streaming tests cover rejected and retried manifests, a shared palette fetch, a delayed build crossing, stale ticket cancellation on reversal and disposal of old and replacement roots. A separate Babylon NullEngine run built and disposed the actual D1 meshes 30 times per cell and returned mesh, material, texture and registered-caster counts to their resident baseline in each iteration.
 - `npm run build` passed TypeScript and Vite with the existing large-entry warning.
 
-## Visual and performance evidence
+## D1 implementation measurements at `d2de62b`
 
 ### Geometry and CPU construction
 
@@ -73,12 +73,41 @@ Chromium 156.0.8078.79 at 640 × 360 used ANGLE/SwiftShader software WebGL. The 
 
 First interaction took 17.059 s in this Cloud session. The measured transfers are within the initial 8 MB and cumulative 20 MB limits for this saved-stage route. Full-case cold/warm and throttled route comparisons remain open. The SwiftShader construction overruns are real in this session; they do not establish an individual GPU upload cost or hardware performance. Hardware Chrome, Edge, a physical phone, the full browser fault/long-soak matrix and the 60/30 FPS targets remain unverified.
 
-Daylight views were captured from the actual Babylon scene using a temporary local positioning fixture for the four viewpoints. The production traversal above used the regular game build and controls.
+## Visual quality follow-up
 
+The original street was inspected in the existing 1280 × 720 game capture and in a new matched set from the running Babylon scene. The baseline has strong asphalt-to-stone separation, ochre and terracotta fronts, deep shutters and window frames, cool signage, close canopy shadows, and evidence of daily use in displays and roadside props. Meher and the repeated curb, door and column dimensions establish pedestrian scale. Rain shifts the scene cool, darkens the paving and makes low spots visible through the shared puddle system.
+
+The follow-up keeps the existing scene lighting and gouache grain. The commercial lower facade now sits behind a visible continuous sill, with a shutter, paper shelves, cloth swatches and a service counter at different depths. Its screened return wraps the arcade around the side seen from Jagat. Simplified upper window bands stay resident so the building still reads from Chowk while the shop details are out of range. The cinema uses a dark entry, muted poster cases and layered lintel accents. Chowk gets a darker seat court, staggered stone, a flush inlay and a notice board set within an existing planter. The planted edge uses varied crowns, a slatted screen and restrained leaf litter. The custom surfaces reuse the street's wet-response material. Doorways, passable widths, resident collision volumes, roof cover, lighting logic and case data are unchanged.
+
+| View | Result against the original street |
+| --- | --- |
+| Jagat Cinema | The marquee, fins and framed burgundy/teal notices establish a distinct landmark and guide the approach. The CAD sheet supports the site and relationship to the plaza. The elevation and notices are authored. |
+| Commercial arcade | The darker displays, projected sill and layered screens read at Meher's height and are the closest match to the original's storefront depth and pedestrian detail. The repeated upper arcade structure is intentional. |
+| Chowk | Stone tones and rain response match the street. The inlaid seating court and notice board establish a focal area, with a clear lane past it. The plaza has fewer street props and a simpler distant enclosure than the original street. |
+| Planted edge | Warm masonry and layered olive foliage carry through from the original verges. The slatted screen and leaf accents break symmetry. The terminal skyline is still a simpler boundary view. |
+
+The 640 × 360 daylight captures use the normal third-person orbit at the same pitch, nominal distance, ground elevation and weather, with yaw adjusted to show each area. The matched rain views advance the normal fill clock to the same starting level using a local capture fixture. Only the camera/player positions and capture timing were controlled. The source geometry, materials, lights and shadows render in the game. No third-party asset or photo was incorporated. [CAD source](docs/references/maps/Sector-17-Model.pdf)
+
+- [Original street baseline](docs/milestone-d1/street.jpg)
 - [Jagat Cinema approach](docs/milestone-d1/jagat.jpg)
 - [Commercial arcade](docs/milestone-d1/arcade.jpg)
 - [Chowk](docs/milestone-d1/chowk.jpg)
 - [Planted edge](docs/milestone-d1/planting.jpg)
+- Paired rain views at about 43% of the fill cycle. [Original street](docs/milestone-d1/street-wet.jpg) · [Chowk](docs/milestone-d1/chowk-wet.jpg)
+
+The final seven views were captured in software-rendered Chromium 156. The original dry street recorded 133 scene draw calls both before and after the follow-up at the matched viewpoint. The capture results support the foreground art review. The outer plaza and garden still have less urban enclosure and density than the original street.
+
+### Visual cost and remaining review
+
+| Measure | D1 initial | After the visual follow-up |
+| --- | ---: | ---: |
+| Resident and all D1 detail triangles | 9,974 | 11,692 |
+| Modeled color-pass draws, dry / with up to four wet draws | 17 / 21 | 17 / 21 |
+| Complete gzip build | 2,253,273 bytes | 2,254,638 bytes |
+| NullEngine generator-step P95 / maximum | 0.612 / 4.505 ms | 0.403 / 4.255 ms |
+| Generator steps above 2 ms | 8 of 1,000 | 2 of 1,100 |
+
+Most of the extra triangles are at eye level in the storefronts, planting and seating, batched into existing meshes. The gzip distribution grew by 1,365 bytes. The final isolated NullEngine run used 25 measured passes after five warmups and confirmed that mesh, sign texture, material and caster counts returned to the resident baseline after disposal. This small sample excludes rasterization, shader readiness and GPU upload. The timing differences do not establish a speedup. SwiftShader screenshots support art review. Hardware frame rates, night lighting and long-range urban enclosure still need review. All 36 automated tests and the production build passed again.
 
 ## Unresolved issues and proposed D2
 
