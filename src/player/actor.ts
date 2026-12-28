@@ -6,7 +6,8 @@ import {DynamicTexture} from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import type {Studio} from '../render/light'
 import {Paint,v,Color3} from '../render/geometry'
 import type {PBRMaterial} from '@babylonjs/core/Materials/PBR/pbrMaterial'
-import {clamp,actorPaths} from '../world/layout'
+import {clamp,distance,ground,type Body} from '../world/layout'
+import {crowdState,type Pedestrian} from './crowd'
 import {footPath,legPose,mix,WALK,SPRINT,type Motion} from './motion'
 import type {Point} from '../world/layout'
 
@@ -96,11 +97,12 @@ export async function student(s:Studio){
   }}
 }
 
-export function pedestrians(s:Studio){
-  return actorPaths.map(([x,z,to],index)=>{
+function pedestrianMesh(s:Studio,index:number){
+
     const actor=new TransformNode('passerby',s.scene),p=new Paint()
-    const shirt=['3b807e','b97048','573a56','c68924','788ba7'][index],pants=index===3?'624040':'343450'
-    const skin=['ac653d','d38854','9c593f','c08158','e29c6f'][index]
+    const shirt=['3b807e','b97048','573a56','c68924','788ba7','746561','47726e','aa8069','536579','947249'][index]
+    const pants=['343450','343450','343450','624040','343450','515552','51464f','ac9475','514d59','514941'][index]
+    const skin=['ac653d','d38854','9c593f','c08158','e29c6f','ab704e','966047','c88a65','825334','b77950'][index]
     p.rod(v(0,.76,0),v(0,1.29,0),.153,shirt,.188,10)
     p.oval(0,1.265,0,.229,.112,.137,shirt)
     p.rod(v(0,1.31,0),v(0,1.49,0),.066,skin)
@@ -111,6 +113,17 @@ export function pedestrians(s:Studio){
     if(index===3)p.oval(0,1.66,.037,.15,.073,.19,'e6c379')
     for(const side of [-1,1])p.oval(.048*side,1.554,.115,.017,.011,.011,ink)
     if(index%2===0)p.oval(0,1.14,-.136,.151,.22,.097,'643b36')
+    if(index>=5){
+      p.oval(0,1.526,.122,.026,.045,.029,skin,7,3)
+      p.rod(v(-.042,1.485,.107),v(.039,1.485,.107),.012,'79504a',.010,5)
+      p.box(0,1.235,.105,index===7?.34:.255,.09,.068,index===7?'dec4a0':'b29b81')
+      if(index===5||index===8)p.oval(0,1.641,-.021,.143,.091,.145,index===5?'554747':'354552',8,4)
+      if(index===6||index===7)p.oval(0,1.46,-.093,.131,.184,.098,'403338',8,4)
+      if(index===7||index===9){
+        p.rod(v(-.134,1.25,.133),v(.13,.91,.134),.032,'a48c68',.029,6)
+        p.box(.17,.89,.123,.146,.22,.12,'6e5544')
+      }
+    }
     const body=p.mesh('coat',s.paint);body.parent=actor;s.cast(body)
     const limbs:{a:TransformNode,l:TransformNode,side:number}[]=[]
     for(const side of [-1,1]){
@@ -126,15 +139,48 @@ export function pedestrians(s:Studio){
       a.parent=l.parent=actor; s.cast(a);s.cast(l)
       limbs.push({a,l,side})
     }
-    actor.scaling.setAll(.94+index*.031)
-    return (t:number,player:Point)=>{
-      const r=Math.abs(to-z),u=(t*(1.04+index*.056)+index*1.73)%(2*r)
-      const sign=Math.sign(to-z),Z=z+sign*Math.min(u,2*r-u)
-      actor.setEnabled(Math.abs(Z-player.z)<42)
-      if(!actor.isEnabled())return
-      actor.position.set(x+Math.max(0,1-Math.hypot(player.x-x,player.z-Z)/1.5)*.74,.17,Z)
-      actor.rotation.y=sign*(u<r?1:-1)>0?0:Math.PI
-      for(const {a,l,side} of limbs){a.rotation.x=.33*side*Math.sin(t*6);l.rotation.x=-a.rotation.x}
+    actor.scaling.setAll([.94,.97,1,1.03,1.06,1.01,.97,.94,1.055,.98][index])
+    return {
+      dispose:()=>actor.dispose(),
+      draw(person:Pedestrian,t:number){
+        const {x,z}=person.body
+        actor.position.set(x,ground(person.body),z)
+        actor.rotation.y=person.facing
+        const stride=Math.min(1,person.speed/.8)
+        actor.position.y+=stride*.026*Math.abs(Math.sin(person.phase))
+        for(const {a,l,side} of limbs){
+          a.rotation.x=.31*side*Math.sin(person.phase)*stride+.025*Math.sin(t*1.5+index)
+          l.rotation.x=-.42*side*Math.sin(person.phase)*stride
+        }
+      }
     }
-  })
+}
+
+export function pedestrians(s:Studio){
+  const people=crowdState()
+  const visuals=new Map<Pedestrian,ReturnType<typeof pedestrianMesh>>()
+  return {
+    bodies:people.map(person=>person.body),
+    get active(){return visuals.size},
+    update(t:number,dt:number,player:Body,traffic:readonly Body[]=[]){
+      let created=false
+      for(const person of people){
+        const range=distance(player,person.body)
+        let visual=visuals.get(person)
+        if(range>38){
+          visual?.dispose()
+          visuals.delete(person)
+          continue
+        }
+        if(!visual&&range<31&&!created){
+          visual=pedestrianMesh(s,person.index)
+          visuals.set(person,visual)
+          created=true
+        }
+        // Logical occupancy persists through detail failure and visual disposal.
+        if(range<32)person.step(dt,[player,...traffic,...people.filter(p=>p!==person).map(p=>p.body)])
+        visual?.draw(person,t)
+      }
+    }
+  }
 }

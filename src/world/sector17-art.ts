@@ -69,8 +69,43 @@ export function makeSector17Base(s:Studio){
     structures.box(bed.x,bed.high/2,bed.z,bed.w,bed.high,bed.d,stone)
     structures.box(bed.x,bed.high+.006,bed.z,bed.w-.38,.012,bed.d-.38,'78874e')
   }
+  edgeBuildings(structures)
   paving.mesh('Sector 17 resident stone pavement',s.street)
   s.cast(structures.mesh('Sector 17 resident architecture and boundaries',s.paint))
+}
+
+// Closed backdrops behind the existing boundaries. Their entrances face the playable space.
+function edgeBuildings(p:Paint){
+  // Cinema annex and projection stair close the approach sightline.
+  p.box(44.6,2.06,37.1,6.1,4.12,6.4,'b3886c')
+  p.box(43.32,3.22,38.34,2.8,6.44,3.18,'a17561')
+  p.box(44.6,3.99,33.84,6.36,.22,.37,stoneEdge)
+  p.box(45,1.67,33.88,3.28,2.68,.25,'665853')
+  for(const x of [43.72,45,46.28])p.box(x,1.71,33.7,.12,2.43,.17,'a58467')
+  // A low civic range, with a taller stair bay and a stepped parapet at Chowk.
+  p.box(109.1,2.98,45.5,7.7,5.96,23.1,'af8670')
+  p.box(108.85,3.89,51.5,8.35,7.78,5.9,'a37965')
+  p.box(105.28,5.68,44.1,.56,.35,20.63,stoneEdge)
+  p.box(104.93,2.57,44.05,.68,.25,18.85,'b38e71')
+  for(const [z,w] of [[35.84,2.18],[40.04,2.9],[45.54,4.18],[52.01,2.89]]){
+    p.box(105.20,1.44,z,.21,2.12,w,'685953')
+    p.box(105.02,1.41,z,.24,.081,w-.13,'b89672')
+    p.box(105.205,4.13,z,.16,1.29,w*.8,'58675f')
+    p.box(105.085,4.13,z,.13,1.34,.115,'c7ac87')
+  }
+  for(const y of [2.38,3.74,5.10,6.42])
+    p.box(104.63,y,51.64,.14,.68,2.27,'7d685d')
+  // Service court edges frame the trees and leave the center of Street A open.
+  p.box(76.9,2.48,77.2,6.25,4.96,10.12,'b89476')
+  p.box(80.08,4.73,76.92,.25,.38,10.26,'d1b590')
+  for(const z of [74.2,78.7]){
+    p.box(80.09,2.2,z,.16,2.78,3.26,'7f6a5c')
+    for(let row=0;row<5;row++)p.box(80.21,1.34+row*.38,z,.08,.065,3.06,'b08c70')
+  }
+  p.box(108.35,2.65,74.2,7.4,5.3,10.86,'9c8571')
+  p.box(108.38,5.18,74.2,7.81,.24,11.19,stoneEdge)
+  p.box(104.52,2.05,74.84,.34,3.12,6.95,'615a53')
+  for(const z of [72.05,74.8,77.54])p.box(104.29,2.25,z,.28,2.71,.23,'c6a280')
 }
 
 function pavingRect(p:Paint,x0:number,x1:number,z0:number,z1:number,colour:string,y=.009){

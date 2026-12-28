@@ -102,7 +102,7 @@ async function start(){
       if(!detail)return player
       return {...route.cells.snapshot(),...player,raining:studio.wet,water,stage:book.stage,photos:book.photos.length,
         gpsStage:gpsPanel.dataset.stage,collisionOwners:laneCollisionOwners(),
-        meshes:scene.meshes.length,textures:scene.textures.length,materials:scene.materials.length,
+        people:people.active,meshes:scene.meshes.length,textures:scene.textures.length,materials:scene.materials.length,
         activeMeshes:scene.getActiveMeshes().length,triangles:Math.round(scene.getActiveIndices()/3),
         draws:engine._drawCalls.current}
     }})
@@ -237,7 +237,7 @@ async function start(){
       const {forward,right,run}=input.step(dt)
       const dir=relative(forward,right,view.yaw),amount=Math.hypot(dir.x,dir.z)
       const delta=amount>.08?dt*(photo?AIM:run?SPRINT:WALK):0
-      p=motion.advance(p,dir.x*delta,dir.z*delta,dt)
+      p=motion.advance(p,dir.x*delta,dir.z*delta,dt,people.bodies)
       if(amount>.08){
         const diff=Math.atan2(dir.x,dir.z)-face
         face+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*14))
@@ -245,7 +245,7 @@ async function start(){
       }
       speed=distance(before,p)/Math.max(dt,.001)
       hero.animate(p,face,speed,dt,t,motion)
-      people.forEach(update=>update(t,p))
+      people.update(t,dt,{...p,radius:.28})
       studio.follow(p);syncCamera()
       water=weather(t,dt,p)
       if(t>toast)el('toast').hidden=true

@@ -1,5 +1,5 @@
 import { clamp, ground, move, shops } from '../world/layout.ts'
-import type { Point } from '../world/layout.ts'
+import type { Body, Point } from '../world/layout.ts'
 import {lane} from '../world/cell-map.ts'
 import {sector17Covers,covers} from '../world/sector17-layout.ts'
 
@@ -27,11 +27,11 @@ export class Motion{
     return true
   }
   // Fixed maximum substep so landing and ledge contact do not depend on frame rate.
-  advance(from:Point,dx:number,dz:number,dt:number){
+  advance(from:Point,dx:number,dz:number,dt:number,bodies:readonly Body[]=[]){
     let p=from
     const n=Math.max(1,Math.ceil(dt*90)),h=dt/n
     for(let i=0;i<n;i++){
-      const next=move(p,dx/n,dz/n,undefined,this.y)
+      const next=move(p,dx/n,dz/n,undefined,this.y,bodies)
       this.landing=Math.max(0,this.landing-h)
       this.floor=ground(next,true)
       if(this.grounded&&this.floor<this.y-.105)this.grounded=false
